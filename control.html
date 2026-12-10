@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TabPanel - Controllo</title>
+<style>
+/* ES5 / Chromium 30 (Android 4.4) safe */
+*{-webkit-tap-highlight-color:rgba(0,0,0,0);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;height:100%;background:#0b0f14;color:#e6edf3;
+  font-family:Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#bar{position:absolute;left:0;right:0;top:0;height:56px;background:#141b24;
+  display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 8px}
+.btn{display:block;box-sizing:border-box;background:#222c38;color:#e6edf3;border:0;border-radius:8px;
+  font-size:16px;text-decoration:none;text-align:center;line-height:40px;height:40px;padding:0 16px;margin-right:8px}
+.btn.on,.key.on{background:#1f6feb}
+.btn.dn,.key.dn{background:#3b4a5c}
+#tabs{display:-webkit-flex;display:flex;margin-left:auto;margin-right:auto}
+#st{font-size:13px;color:#8b98a5;margin-left:8px;min-width:80px;text-align:right}
+#main{position:absolute;left:0;right:0;top:56px;bottom:0}
+/* touchpad */
+#pad{position:absolute;left:0;right:0;top:0;bottom:0}
+#surface{position:absolute;left:8px;right:96px;top:8px;bottom:88px;background:#141b24;border-radius:12px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  color:#3b4a5c;font-size:18px;text-align:center}
+#strip{position:absolute;right:8px;width:80px;top:8px;bottom:88px;background:#1a2330;border-radius:12px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  color:#3b4a5c;font-size:13px;text-align:center}
+#pbtns{position:absolute;left:8px;right:8px;bottom:8px;height:72px;display:-webkit-flex;display:flex}
+#pbtns .btn{-webkit-flex:1;flex:1;height:72px;line-height:72px;margin:0 4px 0 0;font-size:18px}
+#pbtns .btn+.btn{margin:0 0 0 4px}
+/* keyboard */
+#kb{position:absolute;left:0;right:0;top:0;bottom:0;padding:4px;display:none;
+  -webkit-flex-direction:column;flex-direction:column}
+.row{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;margin-bottom:4px}
+.row.small{-webkit-flex:0.7;flex:0.7}
+.key{box-sizing:border-box;-webkit-flex:1;flex:1;background:#222c38;border-radius:6px;margin-right:4px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  font-size:20px;min-width:0;overflow:hidden}
+.row.small .key{font-size:13px}
+.key.sp{background:#2d3a4b;font-size:15px}
+.key:last-child{margin-right:0}
+.foc{outline:3px solid #f0b429}
+/* options */
+#opt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;padding:20px;overflow:hidden}
+.orow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:14px;font-size:18px}
+.orow .lab{-webkit-flex:1;flex:1}
+.orow .val{min-width:70px;text-align:center}
+.orow .btn{margin:0 0 0 8px;min-width:56px}
+#opt p{color:#8b98a5;font-size:14px;margin:18px 0 0;line-height:1.5}
+/* PIN overlay */
+#pair{position:absolute;left:0;right:0;top:0;bottom:0;background:#0b0f14;display:none;z-index:5;text-align:center}
+#pcancel{position:absolute;left:12px;top:12px;margin:0}
+#pair h2{font-weight:300;font-size:22px;margin:14px 0 4px}
+#pair p{margin:0;color:#8b98a5;font-size:14px}
+#dots{font-size:34px;letter-spacing:10px;height:44px;line-height:44px;margin-top:6px}
+#pmsg{height:20px;color:#f85149;font-size:15px}
+#keypad{width:320px;max-width:90%;margin:6px auto 0;overflow:hidden}
+#keypad .btn{float:left;width:30%;margin:1.6%;height:52px;line-height:52px;font-size:24px;padding:0}
+</style>
+</head>
+<body>
+<div id="bar">
+  <a class="btn" id="bBack" href="/">&larr; Pannello</a>
+  <div id="tabs"><button class="btn on" id="tPad">Touchpad</button><button class="btn" id="tKb">Tastiera</button><button class="btn" id="tOpt">Opzioni</button></div>
+  <div id="st"></div>
+</div>
+<div id="main">
+  <div id="pad">
+    <div id="surface">Muovi un dito: mouse &middot; Tocca: clic<br>Due dita: scorri / tocca per clic destro<br><small>TV: frecce = mouse, OK = clic, Indietro = menu. Tastiera USB: scrive sul PC</small></div>
+    <div id="strip">scorri</div>
+    <div id="pbtns"><button class="btn" id="bL">Clic sinistro</button><button class="btn" id="bR">Clic destro</button></div>
+  </div>
+  <div id="kb"></div>
+  <div id="opt">
+    <div class="orow"><span class="lab">Velocit&agrave; puntatore</span><button class="btn" id="gM">&minus;</button><span class="val" id="gV"></span><button class="btn" id="gP">+</button></div>
+    <div class="orow"><span class="lab">Velocit&agrave; scorrimento</span><button class="btn" id="sM">&minus;</button><span class="val" id="sV"></span><button class="btn" id="sP">+</button></div>
+    <div class="orow"><span class="lab">Direzione scorrimento</span><button class="btn" id="dT" style="min-width:150px"></button></div>
+    <p>Le impostazioni restano salvate su questo dispositivo.<br>Naturale: trascini il dito in gi&ugrave;, la pagina scende (come su telefono). Classica: come la rotella del mouse.</p>
+  </div>
+</div>
+<div id="pair">
+  <a class="btn" id="pcancel" href="/">&larr; Annulla</a>
+  <h2>Associa questo tablet</h2>
+  <p>Sul PC apri <b>http://localhost:8765/pin</b> e inserisci il PIN</p>
+  <div id="dots"></div>
+  <div id="pmsg"></div>
+  <div id="keypad"></div>
+</div>
+<script>
+(function(){
+function $(id){return document.getElementById(id);}
+function getCookie(){var m=document.cookie.match(/(?:^|;\s*)tp_token=([^;]*)/);return m?m[1]:'';}
+function setCookie(v){document.cookie='tp_token='+v+'; path=/; max-age=315360000';}
+var token=getCookie(),queue=[],busy=false,lastTouch=0;
+
+/* ---------- sending ---------- */
+function add(op){
+  var l=queue[queue.length-1];
+  if(op.t==='move'&&l&&l.t==='move'){l.dx+=op.dx;l.dy+=op.dy;return;}
+  if(op.t==='wheel'&&l&&l.t==='wheel'){l.d+=op.d;return;}
+  queue.push(op);if(queue.length>400)queue.shift();
+}
+function flush(){
+  if(busy||!queue.length||!token)return;
+  var ops=queue.splice(0,100);busy=true;
+  var x=new XMLHttpRequest();
+  x.open('POST','/api/input',true);
+  x.setRequestHeader('Content-Type','application/json');
+  x.setRequestHeader('X-Token',token);
+  x.timeout=3000;
+  x.onreadystatechange=function(){
+    if(x.readyState!==4)return;
+    busy=false;
+    if(x.status===401){token='';queue=[];showPair('');}
+    else if(x.status!==200){$('st').textContent='errore';}
+    else{$('st').textContent='';}
+  };
+  x.send(JSON.stringify({ops:ops}));
+}
+setInterval(flush,20);
+
+/* ---------- generic press helper (touch + mouse fallback) ---------- */
+function press(el,down,up,repeat){
+  var timer=null,rep=null;
+  function stop(){if(timer){clearTimeout(timer);timer=null;}if(rep){clearInterval(rep);rep=null;}
+    el.className=el.className.replace(/ dn/g,'');if(up)up();}
+  function start(){
+    if(el.className.indexOf(' dn')<0)el.className+=' dn';
+    down();
+    if(repeat){timer=setTimeout(function(){rep=setInterval(down,70);},450);}
+  }
+  el.addEventListener('touchstart',function(e){e.preventDefault();lastTouch=new Date().getTime();start();},false);
+  el.addEventListener('touchend',function(e){e.preventDefault();stop();},false);
+  el.addEventListener('touchcancel',function(){stop();},false);
+  el.addEventListener('mousedown',function(){if(new Date().getTime()-lastTouch<800)return;start();},false);
+  el.addEventListener('mouseup',function(){if(new Date().getTime()-lastTouch<800)return;stop();},false);
+}
+
+/* ---------- pairing ---------- */
+var pin='';
+function drawDots(){var s='';for(var i=0;i<6;i++)s+=(i<pin.length?'\u25cf':'\u25cb');$('dots').textContent=s;}
+function showPair(msg){pin='';drawDots();$('pmsg').textContent=msg||'';$('pair').style.display='block';}
+function submitPin(){
+  if(pin.length!==6)return;
+  var x=new XMLHttpRequest();x.open('POST','/api/pair',true);
+  x.setRequestHeader('Content-Type','application/json');
+  x.onreadystatechange=function(){
+    if(x.readyState!==4)return;
+    if(x.status===200){
+      try{token=JSON.parse(x.responseText).token;setCookie(token);$('pair').style.display='none';}catch(e){}
+    }else if(x.status===429){showPair('Troppi tentativi: riprova tra un minuto');}
+    else if(x.status===403){showPair('PIN errato');}
+    else{showPair('PC non raggiungibile');}
+  };
+  x.send(JSON.stringify({pin:pin}));
+}
+(function buildKeypad(){
+  var kp=$('keypad'),labels=['1','2','3','4','5','6','7','8','9','C','0','OK'],i;
+  for(i=0;i<labels.length;i++){
+    (function(l){
+      var b=document.createElement('button');b.className='btn';b.textContent=l;kp.appendChild(b);
+      press(b,function(){
+        if(l==='C'){pin='';$('pmsg').textContent='';}
+        else if(l==='OK'){submitPin();}
+        else if(pin.length<6){pin+=l;}
+        drawDots();
+        if(l!=='OK'&&l!=='C'&&pin.length===6)submitPin();
+      });
+    })(labels[i]);
+  }
+})();
+
+/* ---------- touchpad ---------- */
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:parseFloat(v);}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+var GAIN=lsGet('tp_gain',1.6),SCROLL=lsGet('tp_scroll',6),INV=lsGet('tp_inv',0),remX=0,remY=0;
+var surf=$('surface'),strip=$('strip');
+var tp={n:0,max:1,moved:false,t0:0,x:0,y:0,sx:0,sy:0,drag:false,lastTapEnd:0,lastTapX:0,lastTapY:0,scr:0};
+function center(e){
+  var t=e.touches,x=0,y=0,i;
+  for(i=0;i<t.length;i++){x+=t[i].clientX;y+=t[i].clientY;}
+  return {x:x/t.length,y:y/t.length,n:t.length};
+}
+surf.addEventListener('touchstart',function(e){
+  e.preventDefault();lastTouch=new Date().getTime();
+  var c=center(e),now=new Date().getTime();
+  if(tp.n===0){
+    tp.max=c.n;tp.moved=false;tp.t0=now;tp.sx=c.x;tp.sy=c.y;tp.scr=0;
+    if(c.n===1&&now-tp.lastTapEnd<300&&Math.abs(c.x-tp.lastTapX)<40&&Math.abs(c.y-tp.lastTapY)<40){
+      tp.drag=true;add({t:'btn',b:'l',a:'down'});
+    }
+  }else if(c.n>tp.max){tp.max=c.n;}
+  tp.n=c.n;tp.x=c.x;tp.y=c.y;
+},false);
+surf.addEventListener('touchmove',function(e){
+  e.preventDefault();
+  var c=center(e),dx=c.x-tp.x,dy=c.y-tp.y;
+  if(Math.abs(c.x-tp.sx)+Math.abs(c.y-tp.sy)>8)tp.moved=true;
+  if(c.n===1&&tp.max===1){
+    var fx=dx*GAIN+remX,fy=dy*GAIN+remY,ix=Math.round(fx),iy=Math.round(fy);
+    remX=fx-ix;remY=fy-iy;
+    if(ix||iy)add({t:'move',dx:ix,dy:iy});
+  }else if(c.n>=2){
+    add({t:'wheel',d:Math.round(dy*SCROLL)*(INV?-1:1)});
+  }
+  tp.x=c.x;tp.y=c.y;tp.n=c.n;
+},false);
+function padEnd(e){
+  e.preventDefault();
+  var left=e.touches.length;
+  if(left>0){tp.n=left;return;}
+  var now=new Date().getTime();
+  if(tp.drag){add({t:'btn',b:'l',a:'up'});tp.drag=false;}
+  else if(!tp.moved&&now-tp.t0<300){
+    if(tp.max===1){add({t:'btn',b:'l',a:'click'});tp.lastTapEnd=now;tp.lastTapX=tp.sx;tp.lastTapY=tp.sy;}
+    else if(tp.max===2){add({t:'btn',b:'r',a:'click'});}
+  }
+  tp.n=0;remX=0;remY=0;
+}
+surf.addEventListener('touchend',padEnd,false);
+surf.addEventListener('touchcancel',function(e){if(tp.drag){add({t:'btn',b:'l',a:'up'});tp.drag=false;}tp.n=0;},false);
+
+var sy0=0;
+strip.addEventListener('touchstart',function(e){e.preventDefault();sy0=e.touches[0].clientY;},false);
+strip.addEventListener('touchmove',function(e){
+  e.preventDefault();var y=e.touches[0].clientY;add({t:'wheel',d:Math.round((y-sy0)*SCROLL)*(INV?-1:1)});sy0=y;
+},false);
+strip.addEventListener('touchend',function(e){e.preventDefault();},false);
+
+press($('bL'),function(){add({t:'btn',b:'l',a:'down'});},function(){add({t:'btn',b:'l',a:'up'});});
+press($('bR'),function(){add({t:'btn',b:'r',a:'down'});},function(){add({t:'btn',b:'r',a:'up'});});
+
+/* ---------- keyboard ---------- */
+var shift=false,caps=false,sym=false,mods={ctrl:false,alt:false,win:false};
+var keyEls=[];  /* {el, def} */
+var SYM={'\u00e8':['[','{'],'+':[']','}'],'\u00f2':['@','@'],'\u00e0':['#','#'],'\u00ec':['~','~'],"'":['`','`'],
+  'e':['\u20ac','\u20ac'],'\\':['\\','\\']};
+var rows=[
+ {small:1,keys:[{k:'prev',l:'|&lt;&lt; Prec',w:1.4},{k:'playpause',l:'Play / Pausa',w:2},{k:'next',l:'Succ &gt;&gt;|',w:1.4},{k:'stop',l:'Stop'},
+   {k:'mute',l:'Muto'},{k:'voldown',l:'Vol &minus;',w:1.4,rep:1},{k:'volup',l:'Vol +',w:1.4,rep:1}]},
+ {small:1,keys:[{k:'esc',l:'Esc'},{k:'f1',l:'F1'},{k:'f2',l:'F2'},{k:'f3',l:'F3'},{k:'f4',l:'F4'},{k:'f5',l:'F5'},{k:'f6',l:'F6'},
+   {k:'f7',l:'F7'},{k:'f8',l:'F8'},{k:'f9',l:'F9'},{k:'f10',l:'F10'},{k:'f11',l:'F11'},{k:'f12',l:'F12'},
+   {k:'pgup',l:'Pag&uarr;'},{k:'pgdn',l:'Pag&darr;'},{k:'tab',mods:['alt'],l:'Alt+Tab',w:1.6}]},
+ {keys:[['\\','|'],['1','!'],['2','"'],['3','\u00a3'],['4','$'],['5','%'],['6','&'],['7','/'],['8','('],['9',')'],['0','='],["'",'?'],['\u00ec','^'],{k:'backspace',l:'&larr; Canc',w:1.8,rep:1}]},
+ {keys:[{k:'tab',l:'Tab',w:1.4},['q'],['w'],['e'],['r'],['t'],['y'],['u'],['i'],['o'],['p'],['\u00e8','\u00e9'],['+','*'],{k:'delete',l:'Del',w:1.4,rep:1}]},
+ {keys:[{caps:1,l:'Bloc',w:1.6},['a'],['s'],['d'],['f'],['g'],['h'],['j'],['k'],['l'],['\u00f2','\u00e7'],['\u00e0','\u00b0'],['\u00f9','\u00a7'],{k:'enter',l:'Invio',w:1.7}]},
+ {keys:[{shift:1,l:'Maiusc',w:1.9},['<','>'],['z'],['x'],['c'],['v'],['b'],['n'],['m'],[',',';'],['.',':'],['-','_'],{shift:1,l:'Maiusc',w:1.9}]},
+ {keys:[{mod:'ctrl',l:'Ctrl',w:1.3},{mod:'win',l:'Win',w:1.1},{mod:'alt',l:'Alt',w:1.1},{sym:1,l:'Sym',w:1.1},
+   {k:'space',l:'',w:5,rep:1},{k:'left',l:'&larr;',rep:1},{k:'down',l:'&darr;',rep:1},{k:'up',l:'&uarr;',rep:1},{k:'right',l:'&rarr;',rep:1},
+   {k:'home',l:'Home',w:1.1},{k:'end',l:'Fine',w:1.1}]}
+];
+function isLetter(c){return c.length===1&&c.toLowerCase()!==c.toUpperCase();}
+function activeMods(){var m=[];if(mods.ctrl)m.push('ctrl');if(mods.alt)m.push('alt');if(mods.win)m.push('win');return m;}
+function releaseOneShots(){shift=false;sym=false;mods.ctrl=mods.alt=mods.win=false;refresh();}
+function charFor(def){
+  var base=def.a,sh=def.b;
+  if(sym&&SYM[base]){return SYM[base][shift?1:0];}
+  if(isLetter(base)){return (shift!==caps)?base.toUpperCase():base;}
+  return (shift&&sh)?sh:base;
+}
+function labelFor(def){
+  if(def.special)return def.l;
+  return charFor(def);
+}
+function refresh(){
+  var i,d;
+  for(i=0;i<keyEls.length;i++){
+    d=keyEls[i].def;
+    if(d.special){
+      var on=(d.shift&&shift)||(d.caps&&caps)||(d.sym&&sym)||(d.mod&&mods[d.mod]);
+      keyEls[i].el.className='key sp'+(on?' on':'');
+    }else{keyEls[i].el.textContent=labelFor(d);}
+  }
+}
+function sendKey(def){
+  if(def.special){
+    if(def.shift){shift=!shift;refresh();return;}
+    if(def.caps){caps=!caps;refresh();return;}
+    if(def.sym){sym=!sym;refresh();return;}
+    if(def.mod){mods[def.mod]=!mods[def.mod];refresh();return;}
+    var m=(def.mods||[]).concat(activeMods());if(shift)m.push('shift');
+    add({t:'key',k:def.k,mods:m});releaseOneShots();return;
+  }
+  var ch=charFor(def),am=activeMods();
+  if(am.length){
+    var mm=am.slice();if(shift)mm.push('shift');
+    add({t:'key',k:def.a,mods:mm});
+  }else{add({t:'text',s:ch});}
+  if(shift||sym||am.length)releaseOneShots();
+}
+(function buildKb(){
+  var kb=$('kb'),r,i,row,el,d,k;
+  for(r=0;r<rows.length;r++){
+    row=document.createElement('div');row.className='row'+(rows[r].small?' small':'');
+    for(i=0;i<rows[r].keys.length;i++){
+      k=rows[r].keys[i];
+      if(k instanceof Array){d={a:k[0],b:k[1]};}
+      else{d={special:true,l:k.l,k:k.k,mods:k.mods,shift:k.shift,caps:k.caps,sym:k.sym,mod:k.mod};}
+      /* function-row keys without a flag are plain presses */
+      el=document.createElement('div');el.className='key'+(d.special?' sp':'');
+      el.style.webkitFlexGrow=el.style.flexGrow=(k.w||1);
+      if(d.special)el.innerHTML=d.l;
+      row.appendChild(el);keyEls.push({el:el,def:d});
+      (function(dd,rep){press(el,function(){sendKey(dd);},null,rep);})(d,k.rep);
+    }
+    kb.appendChild(row);
+  }
+  refresh();
+})();
+
+/* ---------- tabs ---------- */
+var curTab='pad';
+function tab(name){
+  curTab=name;
+  var kb=name==='kb';
+  $('pad').style.display=name==='pad'?'block':'none';
+  $('opt').style.display=name==='opt'?'block':'none';
+  $('kb').style.display=kb?'-webkit-flex':'none';
+  if(kb)$('kb').style.display='flex';
+  $('tPad').className='btn'+(name==='pad'?' on':'');
+  $('tKb').className='btn'+(kb?' on':'');
+  $('tOpt').className='btn'+(name==='opt'?' on':'');
+}
+press($('tPad'),function(){tab('pad');});
+press($('tKb'),function(){tab('kb');});
+press($('tOpt'),function(){tab('opt');});
+
+/* ---------- options ---------- */
+function r1(v){return Math.round(v*10)/10;}
+function drawOpt(){
+  $('gV').textContent='x'+r1(GAIN/1.6);
+  $('sV').textContent=String(SCROLL);
+  $('dT').textContent=INV?'Classica':'Naturale';
+}
+press($('gM'),function(){GAIN=Math.max(0.4,r1(GAIN-0.2));lsSet('tp_gain',GAIN);drawOpt();});
+press($('gP'),function(){GAIN=Math.min(5,r1(GAIN+0.2));lsSet('tp_gain',GAIN);drawOpt();});
+press($('sM'),function(){SCROLL=Math.max(1,SCROLL-1);lsSet('tp_scroll',SCROLL);drawOpt();});
+press($('sP'),function(){SCROLL=Math.min(20,SCROLL+1);lsSet('tp_scroll',SCROLL);drawOpt();});
+press($('dT'),function(){INV=INV?0:1;lsSet('tp_inv',INV);drawOpt();});
+drawOpt();
+
+/* ---------- physical keyboard / TV remote ---------- */
+var menuMode=false,menuIdx=1,rep={},enterDown=false;
+var menuItems=[
+  {el:$('bBack'),go:function(){location.href='/';}},
+  {el:$('tPad'),go:function(){tab('pad');}},
+  {el:$('tKb'),go:function(){tab('kb');}},
+  {el:$('tOpt'),go:function(){tab('opt');}}
+];
+function drawMenu(){
+  var i;
+  for(i=0;i<menuItems.length;i++){
+    menuItems[i].el.className=menuItems[i].el.className.replace(/ foc/g,'');
+    if(menuMode&&i===menuIdx)menuItems[i].el.className+=' foc';
+  }
+  $('st').textContent=menuMode?'Menu: ← → e OK':'';
+}
+window.tpBack=function(){
+  if($('pair').style.display==='block'){location.href='/';return true;}  /* Back on the PIN screen = cancel */
+  menuMode=!menuMode;
+  if(menuMode){menuIdx=curTab==='pad'?1:(curTab==='kb'?2:3);}
+  drawMenu();return true;
+};
+var SPECIAL={8:'backspace',9:'tab',27:'esc',46:'delete',36:'home',35:'end',33:'pgup',34:'pgdn',45:'insert'};
+var ARROW={37:'left',38:'up',39:'right',40:'down'};
+document.addEventListener('keydown',function(e){
+  var c=e.keyCode,k;
+  if($('pair').style.display==='block'){            /* PIN with remote digits or keyboard */
+    if(c>=48&&c<=57&&pin.length<6){pin+=String.fromCharCode(c);drawDots();if(pin.length===6)submitPin();}
+    else if(c>=96&&c<=105&&pin.length<6){pin+=String.fromCharCode(c-48);drawDots();if(pin.length===6)submitPin();}
+    else if(c===8){pin=pin.slice(0,-1);drawDots();}
+    else if(c===13){submitPin();}
+    else if(c===27){location.href='/';}
+    e.preventDefault();return;
+  }
+  if(menuMode){
+    if(c===37&&menuIdx>0){menuIdx--;drawMenu();}
+    else if(c===39&&menuIdx<menuItems.length-1){menuIdx++;drawMenu();}
+    else if(c===13){menuMode=false;drawMenu();menuItems[menuIdx].go();}
+    e.preventDefault();return;
+  }
+  if(ARROW[c]){
+    e.preventDefault();
+    if(curTab==='pad'){
+      rep[c]=(rep[c]||0)+1;
+      var step=Math.round((6+Math.min(rep[c],30)*1.5)*GAIN/1.6),dx=0,dy=0;
+      if(c===37)dx=-step;else if(c===39)dx=step;else if(c===38)dy=-step;else dy=step;
+      add({t:'move',dx:dx,dy:dy});
+    }else if(curTab==='kb'){add({t:'key',k:ARROW[c],mods:[]});}
+    return;
+  }
+  if(c===13){
+    e.preventDefault();
+    if(curTab==='pad'){if(!enterDown){enterDown=true;add({t:'btn',b:'l',a:'down'});}}
+    else if(curTab==='kb'){add({t:'key',k:'enter',mods:[]});}
+    return;
+  }
+  if(SPECIAL[c]){e.preventDefault();add({t:'key',k:SPECIAL[c],mods:[]});return;}
+  if(c>=112&&c<=123){e.preventDefault();add({t:'key',k:'f'+(c-111),mods:[]});return;}
+  if((e.ctrlKey||e.altKey||e.metaKey)&&c>=65&&c<=90){
+    var m=[];if(e.ctrlKey)m.push('ctrl');if(e.altKey)m.push('alt');if(e.metaKey)m.push('win');if(e.shiftKey)m.push('shift');
+    e.preventDefault();add({t:'key',k:String.fromCharCode(c).toLowerCase(),mods:m});
+  }
+},false);
+document.addEventListener('keyup',function(e){
+  rep[e.keyCode]=0;
+  if(e.keyCode===13&&enterDown){enterDown=false;add({t:'btn',b:'l',a:'up'});}
+},false);
+document.addEventListener('keypress',function(e){
+  if(menuMode||$('pair').style.display==='block')return;
+  if(e.charCode>=32&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();add({t:'text',s:String.fromCharCode(e.charCode)});}
+},false);
+
+if(!token)showPair('');else add({t:'ping'});
+})();
+</script>
+</body>
+</html>

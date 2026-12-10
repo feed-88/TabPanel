@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TabPanel</AssemblyName>
+    <RootNamespace>TabPanel</RootNamespace>
+    <ApplicationIcon>tabpanel.ico</ApplicationIcon>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- exe unico che non richiede .NET installato -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- le pagine sono incorporate nell'exe: sorgenti nella cartella superiore -->
+    <EmbeddedResource Include="..\panel.html" LogicalName="panel.html" />
+    <EmbeddedResource Include="..\control.html" LogicalName="control.html" />
+    <EmbeddedResource Include="..\games.html" LogicalName="games.html" />
+    <EmbeddedResource Include="tabpanel.ico" LogicalName="tabpanel.ico" />
+  </ItemGroup>
+
+</Project>

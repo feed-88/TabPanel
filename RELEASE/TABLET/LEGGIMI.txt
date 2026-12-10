@@ -1,0 +1,34 @@
+﻿TabPanel - lato tablet (Android 4.4 o superiore)
+
+1. Impostazioni > Sicurezza > attiva "Origini sconosciute".
+2. Copia TabPanel.apk sul tablet (cavo USB) e aprilo per installarlo.
+   (Se c'e' gia' una versione precedente, si aggiorna sopra.)
+3. Avvia "TabPanel": l'app cerca da sola i PC con l'agente attivo sulla rete.
+   Scegli il tuo PC dall'elenco. Se non compare: "Indirizzo manuale" e scrivi IP:8765.
+4. Tablet e PC devono essere sulla stessa rete Wi-Fi, con l'agente in esecuzione.
+5. Se l'IP del PC cambia, l'app lo ritrova da sola (per nome del PC).
+6. Per scegliere un altro PC: tieni premuto sullo schermo (su TV: tieni premuto OK o premi Menu).
+
+Controllo del PC (touchpad e tastiera):
+  - Dal pannello tocca "Controllo". Al primo uso inserisci il PIN mostrato sul PC
+    (http://localhost:8765/pin). Resta associato finche' non cambi PIN sul PC.
+  - Touchpad: un dito muove il mouse, un tocco e' il clic, due dita scorrono,
+    due dita insieme con un tocco = clic destro, tocco + trascinamento = trascina.
+    A destra c'e' anche una barra di scorrimento e sotto i tasti clic.
+  - Tastiera: layout italiano; Maiusc/Ctrl/Alt/Win valgono per il tasto successivo;
+    "Sym" per [ ] { } @ # ~ euro.
+
+Opzioni (scheda "Opzioni" nel Controllo): velocita' del puntatore e dello scorrimento,
+direzione dello scorrimento (naturale o classica). Si ricordano da sole.
+Tasti multimediali (play/pausa, avanti/indietro, volume, muto) in cima alla tastiera.
+
+Android TV (es. Sony Bravia):
+  - Lo stesso TabPanel.apk si installa anche sulla TV (chiavetta USB con un file manager,
+    oppure adb install). Serve consentire l'installazione da origini sconosciute.
+  - L'app compare tra le app della TV; usa l'icona normale (nessun banner).
+  - Pannello: OK sul link "Controllo" per aprire il controllo.
+  - Controllo con il telecomando: frecce = muovono il mouse (tenendo premuto accelerano),
+    OK = clic (tenuto premuto = trascina), Indietro = menu (frecce sinistra/destra e OK
+    per scegliere Pannello / Touchpad / Tastiera / Opzioni, Indietro per uscire dal menu).
+  - Il PIN si digita con i tasti numerici del telecomando.
+  - Una tastiera o un mouse USB/Bluetooth sulla TV: i tasti vengono inviati al PC.

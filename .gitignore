@@ -1,0 +1,14 @@
+# build output
+pc/bin/
+pc/obj/
+pc/out/
+android/build/
+*.apk
+*.idsig
+RELEASE/**/*.exe
+# signing keys
+*.keystore
+*.jks
+# python
+__pycache__/
+*.pyc

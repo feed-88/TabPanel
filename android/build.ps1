@@ -1,0 +1,39 @@
+# Builds TabPanel.apk without Gradle (aapt2 + javac + d8 + apksigner).
+# Needs: ..\..\tabpanel-tools\jdk and ..\..\tabpanel-tools\sdk (platforms;android-19, build-tools).
+$ErrorActionPreference = 'Stop'
+$here  = Split-Path -Parent $MyInvocation.MyCommand.Path
+$tools = Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'tabpanel-tools'
+$jdk   = (Get-ChildItem (Join-Path $tools 'jdk') -Directory | Select-Object -First 1).FullName
+$sdk   = Join-Path $tools 'sdk'
+$bt    = (Get-ChildItem (Join-Path $sdk 'build-tools') -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+$jar   = Join-Path $sdk 'platforms\android-19\android.jar'
+$env:JAVA_HOME = $jdk
+$out   = Join-Path $here 'build'
+if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+New-Item -ItemType Directory $out, "$out\classes" | Out-Null
+
+& "$bt\aapt2.exe" compile --dir "$here\res" -o "$out\res.zip"
+if ($LASTEXITCODE) { throw 'aapt2 compile failed' }
+& "$bt\aapt2.exe" link -o "$out\app.apk" -I $jar --manifest "$here\AndroidManifest.xml" --min-sdk-version 19 --target-sdk-version 19 "$out\res.zip"
+if ($LASTEXITCODE) { throw 'aapt2 link failed' }
+
+$src = Get-ChildItem "$here\src" -Recurse -Filter *.java | ForEach-Object FullName
+& "$jdk\bin\javac.exe" -source 8 -target 8 -Xlint:-options -bootclasspath $jar -d "$out\classes" $src
+if ($LASTEXITCODE) { throw 'javac failed' }
+
+$cls = Get-ChildItem "$out\classes" -Recurse -Filter *.class | ForEach-Object FullName
+& "$bt\d8.bat" --lib $jar --min-api 19 --output $out $cls
+if ($LASTEXITCODE) { throw 'd8 failed' }
+
+Push-Location $out
+& "$jdk\bin\jar.exe" uf app.apk classes.dex
+Pop-Location
+
+$ks = Join-Path $here 'debug.keystore'
+if (-not (Test-Path $ks)) {
+  & "$jdk\bin\keytool.exe" -genkeypair -keystore $ks -storepass android -keypass android -alias key -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=TabPanel'
+}
+& "$bt\zipalign.exe" -f 4 "$out\app.apk" "$out\aligned.apk"
+& "$bt\apksigner.bat" sign --ks $ks --ks-pass pass:android --key-pass pass:android --out "$here\TabPanel.apk" "$out\aligned.apk"
+if ($LASTEXITCODE) { throw 'apksigner failed' }
+Write-Host "OK -> $here\TabPanel.apk"

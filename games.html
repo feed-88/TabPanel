@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TabPanel - Giochi</title>
+<style>
+/* ES5 / Chromium 30 (Android 4.4) safe */
+*{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0)}
+html,body{margin:0;padding:0;background:#0b0f14;color:#e6edf3;font-family:Roboto,"Helvetica Neue",Arial,sans-serif}
+body{min-height:100%;padding:0 1% 20px}
+#top{height:64px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+#title{font-size:28px;font-weight:600;color:#c9d1d9;margin:0 16px;-webkit-flex:1;flex:1;white-space:nowrap}
+#count{font-size:14px;color:#8b98a5;margin-right:8px}
+.btn{display:inline-block;background:#222c38;color:#e6edf3;border:1px solid #2f3b4a;border-radius:8px;font-size:15px;
+  text-decoration:none;line-height:38px;height:40px;padding:0 16px;margin-left:8px;font-family:inherit;white-space:nowrap}
+.btn:focus,.tile:focus,#q:focus{outline:3px solid #f0b429}
+#q{height:40px;width:220px;border-radius:8px;border:1px solid #2f3b4a;background:#141b24;color:#e6edf3;font-size:15px;padding:0 12px}
+#msg{min-height:24px;padding:4px 8px;font-size:15px;color:#8b98a5}
+#msg.ok{color:#3fb950}#msg.bad{color:#f85149}
+.tile{float:left;width:24%;margin:0.5%;background:#141b24;border:1px solid #1d2733;border-radius:12px;padding:0;
+  color:inherit;text-align:left;font-family:inherit;overflow:hidden;cursor:pointer}
+.tile:active{background:#222c38}
+.cv{position:relative;padding-top:46.7%;background-color:#1a2330;background-position:center;background-repeat:no-repeat}
+.cv.img{background-size:cover}
+.cv.icon{background-size:auto;background-image:none}
+.cv .l{position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;font-size:46px;font-weight:300;color:#3b4a5c;
+  line-height:100px;display:none}
+.cv.none .l{display:block}
+.nm{padding:10px 12px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp{clear:both;margin:18px 0.5% 6px;padding-bottom:6px;border-bottom:1px solid #222c38;font-size:20px;font-weight:600;color:#c9d1d9}
+.grp span{font-size:13px;font-weight:400;color:#8b98a5;margin-left:8px}
+body.light .grp{color:#1f2328;border-bottom-color:#d0d7de}
+#info{padding:40px 10px;text-align:center;color:#8b98a5;font-size:18px;line-height:1.6}
+.clr{clear:both}
+body.light{background:#eef1f5;color:#1f2328}
+body.light #title{color:#1f2328}
+body.light .btn,body.light #q,body.light .tile{background:#fff;color:#1f2328;border-color:#d0d7de}
+body.light .cv{background-color:#e8ecf0}
+@media (max-width:1100px){.tile{width:32.33%}}
+@media (max-width:700px){.tile{width:48.99%}#q{width:120px}#title{font-size:20px;margin:0 8px}}
+</style>
+</head>
+<body>
+<div id="top">
+  <a class="btn" href="/">&larr; Pannello</a>
+  <div id="title">Giochi</div>
+  <span id="count"></span>
+  <input id="q" type="text" placeholder="Cerca...">
+  <a class="btn" href="/control">Controllo</a>
+</div>
+<div id="msg"></div>
+<div id="list"></div>
+<div id="info"></div>
+<div class="clr"></div>
+<script>
+(function(){
+function $(id){return document.getElementById(id);}
+function getCookie(){var m=document.cookie.match(/(?:^|;\s*)tp_token=([^;]*)/);return m?m[1]:'';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+try{if(localStorage.getItem('tp_theme')==='light')document.body.className='light';}catch(e){}
+var games=[],msgTimer=null;
+
+function say(t,cls){
+  var m=$('msg');m.textContent=t;m.className=cls||'';
+  if(msgTimer)clearTimeout(msgTimer);
+  if(t)msgTimer=setTimeout(function(){m.textContent='';m.className='';},5000);
+}
+function needPair(){
+  $('list').innerHTML='';$('count').textContent='';
+  $('info').innerHTML='Per vedere e avviare i giochi devi associare questo dispositivo.<br>'
+    +'Apri <b>Controllo</b> e inserisci il PIN che trovi sul PC (icona vicino all\'orologio &rarr; Mostra PIN).<br><br>'
+    +'<a class="btn" href="/control">Vai a Controllo</a>';
+}
+var GROUPS=[['steam','Steam'],['epic','Epic Games'],['gog','GOG']];
+function render(){
+  var q=$('q').value.toLowerCase(),h='',n=0,i,g,k,cnt,body,known={};
+  for(k=0;k<GROUPS.length;k++)known[GROUPS[k][0]]=1;
+  /* one section per launcher (unknown launchers go last under their own name) */
+  var groups=GROUPS.slice();
+  for(i=0;i<games.length;i++)if(!known[games[i].src]){known[games[i].src]=1;groups.push([games[i].src,games[i].src]);}
+  for(k=0;k<groups.length;k++){
+    body='';cnt=0;
+    for(i=0;i<games.length;i++){
+      g=games[i];
+      if(g.src!==groups[k][0])continue;
+      if(q&&g.name.toLowerCase().indexOf(q)<0)continue;
+      cnt++;
+      body+='<button class="tile" data-i="'+i+'"><div class="cv '+g.art+'" style="'
+        +(g.art!=='none'?'background-image:url(/api/cover?id='+encodeURIComponent(g.id)+')':'')+'"><span class="l">'
+        +esc(g.name.charAt(0).toUpperCase())+'</span></div><div class="nm">'+esc(g.name)+'</div></button>';
+    }
+    if(cnt){h+='<h2 class="grp">'+esc(groups[k][1])+' <span>'+cnt+'</span></h2>'+body+'<div class="clr"></div>';n+=cnt;}
+  }
+  $('list').innerHTML=h;
+  var t=$('list').getElementsByTagName('button');
+  for(i=0;i<t.length;i++)t[i].onclick=launch;
+  $('count').textContent=n+(n===1?' gioco':' giochi');
+  $('info').textContent=games.length===0?'Nessun gioco trovato (Steam, Epic Games o GOG non installati o senza giochi).':(n===0?'Nessun risultato.':'');
+}
+function launch(){
+  var g=games[parseInt(this.getAttribute('data-i'),10)],x=new XMLHttpRequest();
+  say('Avvio di '+g.name+'...');
+  x.open('POST','/api/launch',true);
+  x.setRequestHeader('Content-Type','application/json');
+  x.setRequestHeader('X-Token',getCookie());
+  x.timeout=8000;
+  x.onreadystatechange=function(){
+    if(x.readyState!==4)return;
+    if(x.status===200)say('Avviato: '+g.name+' (guarda lo schermo del PC)','ok');
+    else if(x.status===401)needPair();
+    else if(x.status===429)say('Attendi qualche secondo prima di avviare un altro gioco','bad');
+    else if(x.status===404){say('Gioco non più disponibile: aggiorno l\'elenco','bad');load();}
+    else say('Impossibile avviare il gioco','bad');
+  };
+  x.send(JSON.stringify({id:g.id}));
+}
+function load(){
+  if(!getCookie()){needPair();return;}
+  var x=new XMLHttpRequest();
+  x.open('GET','/api/games?_='+new Date().getTime(),true);
+  x.setRequestHeader('X-Token',getCookie());
+  x.timeout=15000;
+  x.onreadystatechange=function(){
+    if(x.readyState!==4)return;
+    if(x.status===200){try{games=JSON.parse(x.responseText).games;render();}catch(e){say('Dati non validi','bad');}}
+    else if(x.status===401)needPair();
+    else say('PC non raggiungibile','bad');
+  };
+  x.send();
+}
+$('q').oninput=render;
+load();
+})();
+</script>
+</body>
+</html>
