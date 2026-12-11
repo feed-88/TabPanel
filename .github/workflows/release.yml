@@ -98,7 +98,7 @@ jobs:
           $version = "${{ steps.version.outputs.version }}"
           dotnet publish pc/TabPanel.csproj -c Release -r win-x64 --self-contained true -p:Version=$version -p:AssemblyVersion=$version -p:FileVersion=$version -p:InformationalVersion=$version -o artifacts/windows
           if ($LASTEXITCODE) { throw 'Windows publish failed.' }
-          Copy-Item artifacts/windows/TabPanel.exe "artifacts/TabPanel-$version-win-x64.exe"
+          Copy-Item artifacts/windows/TabPanel.exe "artifacts/TabPanel.exe"
 
       - name: Set Android version from tag
         shell: pwsh
@@ -122,7 +122,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Android build failed.' }
           $version = "${{ steps.version.outputs.version }}"
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          Copy-Item android/TabPanel.apk "artifacts/TabPanel-$version.apk"
+          Copy-Item android/TabPanel.apk "artifacts/TabPanel.apk"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -130,5 +130,5 @@ jobs:
           name: TabPanel v${{ steps.version.outputs.version }}
           generate_release_notes: true
           files: |
-            artifacts/TabPanel-${{ steps.version.outputs.version }}-win-x64.exe
-            artifacts/TabPanel-${{ steps.version.outputs.version }}.apk
+            artifacts/TabPanel.exe
+            artifacts/TabPanel.apk
