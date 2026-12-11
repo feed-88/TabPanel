@@ -1,5 +1,10 @@
 # Builds TabPanel.apk without Gradle (aapt2 + javac + d8 + apksigner).
-# Needs: ..\..\tabpanel-tools\jdk and ..\..\tabpanel-tools\sdk (platforms;android-19, build-tools).
+# Local builds use a debug key. CI can provide a persistent release key through
+# ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
+# ANDROID_KEY_PASSWORD environment variables.
+# Needs: ..\..\tabpanel-tools\jdk and ..\..\tabpanel-tools\sdk
+# (platforms;android-19 and build-tools).
+
 $ErrorActionPreference = 'Stop'
 $here  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $tools = Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'tabpanel-tools'
@@ -29,11 +34,33 @@ Push-Location $out
 & "$jdk\bin\jar.exe" uf app.apk classes.dex
 Pop-Location
 
-$ks = Join-Path $here 'debug.keystore'
-if (-not (Test-Path $ks)) {
-  & "$jdk\bin\keytool.exe" -genkeypair -keystore $ks -storepass android -keypass android -alias key -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=TabPanel'
+$keystorePath = $env:ANDROID_KEYSTORE_PATH
+if ($keystorePath) {
+  $required = @('ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD')
+  foreach ($name in $required) {
+    if (-not [Environment]::GetEnvironmentVariable($name)) {
+      throw "Missing required environment variable: $name"
+    }
+  }
+  if (-not (Test-Path $keystorePath)) { throw "Keystore not found: $keystorePath" }
+  $ksArgs = @(
+    '--ks', $keystorePath,
+    '--ks-pass', "pass:$env:ANDROID_KEYSTORE_PASSWORD",
+    '--ks-key-alias', $env:ANDROID_KEY_ALIAS,
+    '--key-pass', "pass:$env:ANDROID_KEY_PASSWORD"
+  )
+} else {
+  # Convenient for local testing only. Do not distribute debug-signed APKs.
+  $keystorePath = Join-Path $here 'debug.keystore'
+  if (-not (Test-Path $keystorePath)) {
+    & "$jdk\bin\keytool.exe" -genkeypair -keystore $keystorePath -storepass android -keypass android -alias key -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=TabPanel'
+    if ($LASTEXITCODE) { throw 'debug keystore generation failed' }
+  }
+  $ksArgs = @('--ks', $keystorePath, '--ks-pass', 'pass:android', '--ks-key-alias', 'key', '--key-pass', 'pass:android')
 }
+
 & "$bt\zipalign.exe" -f 4 "$out\app.apk" "$out\aligned.apk"
-& "$bt\apksigner.bat" sign --ks $ks --ks-pass pass:android --key-pass pass:android --out "$here\TabPanel.apk" "$out\aligned.apk"
+if ($LASTEXITCODE) { throw 'zipalign failed' }
+& "$bt\apksigner.bat" sign @ksArgs --out "$here\TabPanel.apk" "$out\aligned.apk"
 if ($LASTEXITCODE) { throw 'apksigner failed' }
 Write-Host "OK -> $here\TabPanel.apk"
