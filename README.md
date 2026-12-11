@@ -97,7 +97,7 @@ To install future APKs as updates, every release must be signed with the same pr
 keytool -genkeypair -v -keystore tabpanel-release.keystore -alias tabpanel -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Choose a strong password when prompted and keep both the `tabpanel-release.keystore` file and its password safe. If the key is lost, you will no longer be able to sign compatible updates.
+Choose a strong password when prompted and keep both the `tabpanel-release.keystore` file and its password safe. If the key is lost, you will no longer be able to sign compatible updates. **To preserve direct upgrades from APK v1.1.0**, if you still have the exact `android/debug.keystore` used to sign that APK, you can use it as the keystore with alias `key` and password `android` (for both the keystore and key). Reuse it only if you are certain it is the key used for the installed release; it is a debug key with a known password and is less suitable for public distribution.
 
 Copy the key as Base64 to the clipboard:
 
