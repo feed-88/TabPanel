@@ -31,18 +31,18 @@ Get the latest version from the [GitHub Releases page](https://github.com/feed-8
 
 | File | Install on | Requirements |
 |---|---|---|
-| `TabPanel.exe` | Windows PC | Windows 64-bit |
-| `TabPanel.apk` | Android tablet or Android TV | Android 4.4 or later |
+| `TabPanel-<version>-win-x64.exe` | Windows PC | Windows 64-bit |
+| `TabPanel-<version>.apk` | Android tablet or Android TV | Android 4.4 or later |
 
 ### Windows PC
 
-1. Download and run `TabPanel.exe`.
+1. Download and run `TabPanel-<version>-win-x64.exe` from the release.
 2. When Windows Firewall prompts you, allow access on **private networks**.
 3. TabPanel appears in the system tray, near the clock. Open its menu to launch the panel, view the pairing PIN and network addresses, or enable startup with Windows.
 
 ### Android tablet or TV
 
-1. Download and install `TabPanel.apk`. You may need to allow installation from unknown sources.
+1. Download and install `TabPanel-<version>.apk` from the release. You may need to allow installation from unknown sources.
 2. Launch TabPanel. It automatically searches for PCs running the agent.
 3. Select your PC. If it is not listed, choose **Manual address** and enter `IP:8765`.
 4. To use the touchpad, keyboard or game launcher, open **Control** and enter the six-digit PIN displayed on the PC.
