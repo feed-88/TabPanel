@@ -50,6 +50,23 @@ static class Remote
     public static string GetPin() { lock (Lock) return Load()["pin"]!.ToString(); }
     public static int PairedCount() { lock (Lock) return ((JsonArray)Load()["tokens"]!).Count; }
 
+    /// <summary>Creates a new pairing PIN and revokes every previously issued device token.</summary>
+    public static string RegeneratePin()
+    {
+        lock (Lock)
+        {
+            var cfg = Load();
+            string pin;
+            do { pin = RandomNumberGenerator.GetInt32(1000000).ToString("D6"); }
+            while (SameSecret(pin, cfg["pin"]!.ToString()));
+            cfg["pin"] = pin;
+            ((JsonArray)cfg["tokens"]!).Clear();
+            Save(cfg);
+            Fails.Clear();
+            return pin;
+        }
+    }
+
     static bool SameSecret(string a, string b)
     {
         byte[] x = Encoding.UTF8.GetBytes(a), y = Encoding.UTF8.GetBytes(b);

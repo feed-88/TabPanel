@@ -49,11 +49,14 @@ sealed class HttpRoutes
                     HttpServer.Send(ns, 403, Encoding.UTF8.GetBytes($"Apri questa pagina dal PC: http://localhost:{_port}/pin"), "text/plain; charset=utf-8", close);
                     return true;
                 }
-                string html = "<meta charset=utf-8><body style='font:24px sans-serif;padding:40px'>" +
+                string html = "<meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='font:20px sans-serif;padding:32px;max-width:620px;margin:auto;background:#f5f7fa;color:#172033'>" +
                     "<h2>TabPanel - PIN di associazione</h2>" +
-                    $"<p style='font-size:64px;letter-spacing:12px;margin:10px 0'>{Remote.GetPin()}</p>" +
+                    $"<p id='pin' style='font-size:64px;letter-spacing:12px;margin:10px 0;font-weight:700'>{Remote.GetPin()}</p>" +
                     "<p>Inseriscilo sul tablet nella schermata Controllo.</p>" +
-                    $"<p style='color:#666'>Dispositivi gi&agrave; associati: {Remote.PairedCount()}</p>";
+                    $"<p style='color:#666'>Dispositivi associati: <b id='count'>{Remote.PairedCount()}</b></p>" +
+                    "<button id='reset' style='padding:12px 18px;border:0;border-radius:8px;background:#c43d3d;color:white;font-size:16px;font-weight:700;cursor:pointer'>Rigenera PIN</button>" +
+                    "<p id='status' style='color:#526174;font-size:15px'></p>" +
+                    "<script>document.getElementById('reset').addEventListener('click',async function(){if(!confirm('Rigenerare il PIN? Tutti i dispositivi attualmente associati verranno scollegati e dovranno essere associati di nuovo.'))return;var b=this,s=document.getElementById('status');b.disabled=true;s.textContent='Rigenerazione in corso…';try{var r=await fetch('/api/pin/reset',{method:'POST'});var d=await r.json();if(!r.ok)throw new Error(d.error||'Operazione non riuscita');document.getElementById('pin').textContent=d.pin;document.getElementById('count').textContent='0';s.textContent='PIN aggiornato. Associa nuovamente i dispositivi con il nuovo PIN.';}catch(e){s.textContent='Errore: '+e.message;}finally{b.disabled=false;}});</script>";
                 HttpServer.Send(ns, 200, Encoding.UTF8.GetBytes(html), "text/html; charset=utf-8", close);
                 return true;
             }
@@ -76,7 +79,14 @@ sealed class HttpRoutes
             return false;
         }
 
-        if (path == "/api/pair")
+        if (path == "/api/pin/reset")
+        {
+            // PIN rotation is an administrative action and must only be available on the PC itself.
+            if (!local) { HttpServer.SendJson(ns, 403, new { error = "local only" }, close); return true; }
+            string pin = Remote.RegeneratePin();
+            HttpServer.SendJson(ns, 200, new { pin, pairedCount = 0 }, close);
+        }
+        else if (path == "/api/pair")
         {
             string pin = obj["pin"]?.ToString() ?? "";
             string status = Remote.Pair(pin, out var token);
