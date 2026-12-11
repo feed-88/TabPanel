@@ -17,7 +17,7 @@ button,input{font-family:inherit}
 #nav{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px}
 .navlink{color:#aab3c0;text-decoration:none;font-size:14px;padding:10px 12px;border-radius:7px}
 .navlink.active{color:#fff;background:#202733}
-#tools{-webkit-flex:1;flex:1;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;-webkit-align-items:center;align-items:center;gap:10px}
+#tp-connection{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;font-size:12px;color:#929eae;white-space:nowrap;margin-right:14px}\n#tp-connection .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d29922;margin-right:7px}\n#tp-connection.online .dot{background:#3fb950}\n#tp-connection.offline .dot{background:#f85149}\n#tp-device{font-size:12px;color:#929eae;margin-right:auto;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px}\nbody.light #tp-connection,body.light #tp-device{color:#596575}\n#tools{-webkit-flex:1;flex:1;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;-webkit-align-items:center;align-items:center;gap:10px}
 #q{width:230px;height:40px;border:1px solid #303947;border-radius:8px;background:#171d26;color:#f2f4f8;font-size:14px;padding:0 13px;outline:none}
 #q:focus{border-color:#65b8ff}
 #q::-webkit-input-placeholder{color:#818d9c}
@@ -66,7 +66,7 @@ body.light .empty{border-color:#c8d0da}
  #top{height:auto;min-height:66px;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:10px 0}
  #brand{font-size:20px;margin-right:12px}
  #nav{display:none}
- #tools{gap:6px}
+ #tp-connection{font-size:11px;margin-right:7px}#tp-device{font-size:11px;max-width:100px;padding-right:6px}\n #tools{gap:6px}
  #q{width:130px;min-width:80px;-webkit-flex:1;flex:1}
  .action{padding:0 9px;font-size:12px}
  #intro{padding:22px 0 12px}
@@ -189,7 +189,7 @@ function $(id){return document.getElementById(id);}
 function getCookie(){var m=document.cookie.match(/(?:^|;\s*)tp_token=([^;]*)/);return m?m[1]:'';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 try{if(localStorage.getItem('tp_theme')==='light')document.body.className='light';}catch(e){}
-var games=[],msgTimer=null,recentIds=[];
+var games=[],msgTimer=null,recentIds=[];\nfunction setConnection(online,host){var el=$('tp-connection');el.className=online?'online':'offline';$('tp-connection-label').textContent=online?'PC connesso':'PC non raggiungibile';$('tp-device').textContent=online?'PC: '+(host||'connesso'):'PC: non disponibile';}\nfunction pollStatus(){var x=new XMLHttpRequest();x.open('GET','/api/stats?_='+new Date().getTime(),true);x.timeout=4000;x.onreadystatechange=function(){if(x.readyState!==4)return;if(x.status===200){try{var s=JSON.parse(x.responseText);setConnection(true,s.host);}catch(e){setConnection(false);}}else setConnection(false);};x.onerror=function(){setConnection(false);};x.send();}
 var GROUPS=[['steam','Steam'],['epic','Epic Games'],['gog','GOG']];
 function readRecent(){try{var v=JSON.parse(localStorage.getItem('tp_recent_games')||'[]');if(v&&v.length)recentIds=v;}catch(e){recentIds=[];}}
 function saveRecent(id){try{var a=[id],i;for(i=0;i<recentIds.length;i++)if(recentIds[i]!==id&&a.length<8)a.push(recentIds[i]);recentIds=a;localStorage.setItem('tp_recent_games',JSON.stringify(a));}catch(e){}}
