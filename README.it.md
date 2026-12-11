@@ -97,7 +97,7 @@ Per poter installare gli APK delle versioni successive come aggiornamenti, tutte
 keytool -genkeypair -v -keystore tabpanel-release.keystore -alias tabpanel -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Quando richiesto, scegli una password robusta e conserva sia la password sia il file `tabpanel-release.keystore`: se perdi la chiave non potrai più firmare aggiornamenti compatibili con quella installazione.
+Quando richiesto, scegli una password robusta e conserva sia la password sia il file `tabpanel-release.keystore`: se perdi la chiave non potrai più firmare aggiornamenti compatibili con quella installazione. **Per mantenere l'aggiornamento diretto dall'APK v1.1.0**, se possiedi ancora `android/debug.keystore` usato per firmare proprio quell'APK, puoi usare quel file come keystore, con alias `key` e password `android` (sia del keystore sia della chiave). Riutilizza questa chiave solo se sei certo che sia quella della release già installata; essendo una chiave di debug con password nota, è meno adatta a una distribuzione pubblica.
 
 Copia la chiave in Base64 negli appunti:
 
