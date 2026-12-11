@@ -106,12 +106,57 @@ body.light .tp-link .ico{color:#64758a}
  .tp-link .label{display:none}
  .tp-content{margin-left:66px}
 }
-#shell{margin-left:226px}
+
+/* Collapsible shared sidebar */
+#tp-collapse{position:absolute;right:12px;bottom:18px;width:34px;height:34px;border:1px solid #2f81f7;
+ border-radius:9px;background:#123d79;color:#fff;font-size:23px;line-height:30px;text-align:center;padding:0;cursor:pointer}
+#tp-collapse:focus{outline:2px solid #65b8ff}
+body.tp-sidebar-collapsed #tp-sidebar{width:72px;padding-left:7px;padding-right:7px}
+body.tp-sidebar-collapsed #tp-logo{justify-content:center;padding-left:0;padding-right:0}
+body.tp-sidebar-collapsed #tp-logo .word,body.tp-sidebar-collapsed #tp-logo b,
+body.tp-sidebar-collapsed #tp-foot,body.tp-sidebar-collapsed .tp-link .label{display:none}
+body.tp-sidebar-collapsed #tp-logo .mark{margin:0}
+body.tp-sidebar-collapsed #tp-links{margin-top:12px}
+body.tp-sidebar-collapsed .tp-link{justify-content:center;padding-left:0;padding-right:0}
+body.tp-sidebar-collapsed .tp-link .ico{width:auto;text-align:center}
+body.tp-sidebar-collapsed #shell{margin-left:72px}
+@media(max-width:760px){
+ #tp-collapse{display:none}
+ body.tp-sidebar-collapsed #tp-sidebar{width:66px;padding:14px 7px}
+ body.tp-sidebar-collapsed #tp-logo{height:58px;padding:0}
+ body.tp-sidebar-collapsed #tp-logo .mark{font-size:25px;margin:0}
+ body.tp-sidebar-collapsed #tp-links{margin-top:14px}
+ body.tp-sidebar-collapsed .tp-link{height:50px;padding:0;justify-content:center;margin:5px 0}
+ body.tp-sidebar-collapsed .tp-link .ico{width:auto;text-align:center;font-size:21px}
+ body.tp-sidebar-collapsed #shell{margin-left:66px;padding:0 10px}
+}
 @media(max-width:760px){#shell{margin-left:66px;padding:0 10px}}
 </style>
 </head>
 <body>
-<aside id="tp-sidebar"><div id="tp-logo"><span class="mark">◉</span><span class="word">Tab</span><b>Panel</b></div><nav id="tp-links"><a class="tp-link" href="/"><span class="ico">▦</span><span class="label">Pannello</span></a><a class="tp-link active" href="/giochi" aria-current="page"><span class="ico">▣</span><span class="label">Giochi</span></a><a class="tp-link" href="/control"><span class="ico">⌖</span><span class="label">Controllo</span></a><span class="tp-link" aria-disabled="true" style="opacity:.45;cursor:default"><span class="ico">⚙</span><span class="label">Impostazioni</span></span><span class="tp-link" aria-disabled="true" style="opacity:.45;cursor:default"><span class="ico">ⓘ</span><span class="label">Info</span></span></nav><div id="tp-foot">Gaming companion</div></aside>
+<script>
+(function(){
+var sideBtn=document.getElementById('tp-collapse');
+function setSidebarCollapsed(collapsed){
+ var b=document.body;
+ b.className=b.className.replace(/\s*tp-sidebar-collapsed/g,'');
+ if(collapsed)b.className+=' tp-sidebar-collapsed';
+ sideBtn.innerHTML=collapsed?'&rsaquo;':'&lsaquo;';
+ sideBtn.setAttribute('aria-label',collapsed?'Espandi menu':'Riduci menu');
+ sideBtn.setAttribute('title',collapsed?'Espandi menu':'Riduci menu');
+ try{localStorage.setItem('tp_sidebar_collapsed',collapsed?'1':'0');}catch(e){}
+}
+if(sideBtn){
+ var start=document.body.className.indexOf('tp-sidebar-collapsed')>=0;
+ setSidebarCollapsed(start);
+ sideBtn.addEventListener('click',function(){setSidebarCollapsed(document.body.className.indexOf('tp-sidebar-collapsed')<0);},false);
+}
+})();
+</script>
+<script>
+(function(){try{if(localStorage.getItem('tp_sidebar_collapsed')==='1')document.body.className+=' tp-sidebar-collapsed';}catch(e){}})();
+</script>
+<aside id="tp-sidebar"><div id="tp-logo"><span class="mark">◉</span><span class="word">Tab</span><b>Panel</b></div><nav id="tp-links"><a class="tp-link" href="/"><span class="ico">▦</span><span class="label">Pannello</span></a><a class="tp-link active" href="/giochi" aria-current="page"><span class="ico">▣</span><span class="label">Giochi</span></a><a class="tp-link" href="/control"><span class="ico">⌖</span><span class="label">Controllo</span></a><span class="tp-link" aria-disabled="true" style="opacity:.45;cursor:default"><span class="ico">⚙</span><span class="label">Impostazioni</span></span><span class="tp-link" aria-disabled="true" style="opacity:.45;cursor:default"><span class="ico">ⓘ</span><span class="label">Info</span></span></nav><div id="tp-foot">Gaming companion</div><button id="tp-collapse" type="button" aria-label="Riduci menu" title="Riduci menu">&lsaquo;</button></aside>
 <div id="shell">
   <header id="top">
     <div id="tools">
