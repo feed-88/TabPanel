@@ -27,7 +27,7 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: |
           $tag = $env:TAG_NAME
-          if ($tag -notmatch '^v?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(alpha|beta|rc)\\.(0|[1-9]\\d*))?$') {
+          if ($tag -notmatch '^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?$') {
             throw "Invalid version tag '$tag'. Use vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-(alpha|beta|rc).N, for example v1.2.0-rc.1."
           }
           $major = [int]$Matches[1]
@@ -138,7 +138,7 @@ jobs:
           $versionName = "${{ steps.version.outputs.version_name }}"
           $manifest = 'android/AndroidManifest.xml'
           $xml = Get-Content $manifest -Raw
-          $xml = [regex]::Replace($xml, 'android:versionCode="\\d+"', "android:versionCode=`"$versionCode`"")
+          $xml = [regex]::Replace($xml, 'android:versionCode="\d+"', "android:versionCode=`"$versionCode`"")
           $xml = [regex]::Replace($xml, 'android:versionName="[^"]+"', "android:versionName=`"$versionName`"")
           Set-Content -Path $manifest -Value $xml -Encoding utf8
 
