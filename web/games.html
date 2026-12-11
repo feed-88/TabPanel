@@ -93,7 +93,7 @@ body.light .empty{border-color:#c8d0da}
 #tp-logo b{color:#65b8ff}
 #tp-links{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;margin-top:12px}
 .tp-link{height:54px;margin:4px 0;padding:0 13px;border-radius:8px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;color:#aab7c8;text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap}
-.tp-link .ico{width:32px;display:inline-block;font-size:20px;text-align:left;color:#9eacc0}
+.tp-link .ico{width:32px;display:inline-block;text-align:left;color:#9eacc0;-webkit-flex-shrink:0;flex-shrink:0}\n.tp-link .ico svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tp-link.active{background:#123d79;color:#fff;box-shadow:inset 3px 0 #48baff}
 .tp-link.active .ico{color:#fff}
 #tp-foot{margin-top:auto;padding:12px;color:#65758a;font-size:11px;letter-spacing:1px;text-transform:uppercase}
@@ -101,7 +101,7 @@ body.light .empty{border-color:#c8d0da}
 body.light #tp-sidebar{background:#f7f9fc;border-color:#d6dfe9;color:#20242b}
 body.light .tp-link{color:#596575}
 body.light .tp-link.active{background:#dcecff;color:#174b87}
-body.light .tp-link .ico{color:#64758a}
+body.light .tp-link .ico{color:#64758a}\nbody.light .tp-link.active .ico{color:#174b87}
 @media(max-width:760px){
  #tp-sidebar{width:66px;padding:14px 7px}
  #tp-logo{height:58px;padding:0;justify-content:center;font-size:0}
@@ -128,14 +128,13 @@ body.tp-sidebar-collapsed .tp-link{justify-content:center;padding-left:0;padding
 body.tp-sidebar-collapsed .tp-link .ico{width:auto;text-align:center}
 body.tp-sidebar-collapsed #shell{margin-left:72px}
 @media(max-width:760px){
- #tp-collapse{display:none}
- body.tp-sidebar-collapsed #tp-sidebar{width:66px;padding:14px 7px}
+ body.tp-sidebar-collapsed #tp-sidebar{width:0;padding:0;border-right:0}\n body.tp-sidebar-collapsed #tp-collapse{right:-42px}\n body.tp-sidebar-collapsed #tp-logo,body.tp-sidebar-collapsed #tp-links{display:none}
  body.tp-sidebar-collapsed #tp-logo{height:58px;padding:0}
  body.tp-sidebar-collapsed #tp-logo .mark{font-size:25px;margin:0}
  body.tp-sidebar-collapsed #tp-links{margin-top:14px}
  body.tp-sidebar-collapsed .tp-link{height:50px;padding:0;justify-content:center;margin:5px 0}
  body.tp-sidebar-collapsed .tp-link .ico{width:auto;text-align:center;font-size:21px}
- body.tp-sidebar-collapsed #shell{margin-left:66px;padding:0 10px}
+ body.tp-sidebar-collapsed #shell{margin-left:0;padding:0 10px}
 }
 @media(max-width:760px){#shell{margin-left:66px;padding:0 10px}}
 </style>
@@ -163,7 +162,25 @@ if(sideBtn){
 <script>
 (function(){try{if(localStorage.getItem('tp_sidebar_collapsed')==='1')document.body.className+=' tp-sidebar-collapsed';}catch(e){}})();
 </script>
-<aside id="tp-sidebar"><div id="tp-logo"><span class="mark">◉</span><span class="word">Tab</span><b>Panel</b></div><nav id="tp-links"><a class="tp-link" href="/"><span class="ico">▦</span><span class="label">Pannello</span></a><a class="tp-link active" href="/giochi" aria-current="page"><span class="ico">▣</span><span class="label">Giochi</span></a><a class="tp-link" href="/control"><span class="ico">⌖</span><span class="label">Controllo</span></a><a class="tp-link" href="/impostazioni"><span class="ico">⚙</span><span class="label">Impostazioni</span></a><a class="tp-link" href="/info"><span class="ico">ⓘ</span><span class="label">Info</span></a></nav><button id="tp-collapse" type="button" aria-label="Riduci menu" title="Riduci menu">&lsaquo;</button></aside>
+<aside id="tp-sidebar"><div id="tp-logo"><span class="mark">◉</span><span class="word">Tab</span><b>Panel</b></div><nav id="tp-links"><a class="tp-link " href="/"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></span><span class="label">Pannello</span></a><a class="tp-link active" href="/giochi" aria-current="page"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9h11a3.5 3.5 0 0 1 3.3 4.7l-1 2.8a2 2 0 0 1-3.1 1l-2.5-2h-2.4l-2.5 2a2 2 0 0 1-3.1-1l-1-2.8A3.5 3.5 0 0 1 6.5 9z"/><path d="M8 11v4M6 13h4M16.5 12.5h.01M18.5 14.5h.01"/></svg></span><span class="label">Giochi</span></a><a class="tp-link" href="/control"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v6a7 7 0 0 0 14 0V9a7 7 0 0 0-7-7z"/><path d="M12 2v7M9 6h6"/></svg></span><span class="label">Controllo</span></a><a class="tp-link" href="/impostazioni"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.9.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.6-1l-.3.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.2-1.9l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1-1.6l-.1-.3 1.8-3.1.2.1a1.7 1.7 0 0 0 1.9-.2l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.6 1l.3-.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .2 1.9l.1.2v3.6z"/></svg></span><span class="label">Impostazioni</span></a><a class="tp-link" href="/info"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg></span><span class="label">Info</span></a></nav><button id="tp-collapse" type="button" aria-label="Riduci menu" title="Riduci menu">&lsaquo;</button></aside><script>
+(function(){
+ var sideBtn=document.getElementById("tp-collapse");
+ if(!sideBtn)return;
+ function setSidebarCollapsed(collapsed){
+  var b=document.body,has=b.className.indexOf("tp-sidebar-collapsed")>=0;
+  if(collapsed&&!has)b.className+=(b.className?" ":"")+"tp-sidebar-collapsed";
+  if(!collapsed&&has)b.className=b.className.replace(/\s*tp-sidebar-collapsed/g,"");
+  sideBtn.innerHTML=collapsed?"&rsaquo;":"&lsaquo;";
+  sideBtn.setAttribute("aria-label",collapsed?"Espandi menu":"Riduci menu");
+  sideBtn.setAttribute("title",collapsed?"Espandi menu":"Riduci menu");
+  try{localStorage.setItem("tp_sidebar_collapsed",collapsed?"1":"0");}catch(e){}
+ }
+ var start=false;try{start=localStorage.getItem("tp_sidebar_collapsed")==="1";}catch(e){}
+ setSidebarCollapsed(start);
+ sideBtn.addEventListener("click",function(){setSidebarCollapsed(document.body.className.indexOf("tp-sidebar-collapsed")<0);},false);
+})();
+</script>
+
 <div id="shell">
   <header id="top">
     <div id="tp-connection" class="checking"><span class="dot"></span><span id="tp-connection-label">Verifica connessione</span></div>
@@ -197,7 +214,7 @@ if(sideBtn){
 function $(id){return document.getElementById(id);}
 function getCookie(){var m=document.cookie.match(/(?:^|;\s*)tp_token=([^;]*)/);return m?m[1]:'';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-try{if(localStorage.getItem('tp_theme')==='light')document.body.className='light';}catch(e){}
+try{if(localStorage.getItem('tp_theme')==='light')document.body.className+=(document.body.className?' ':'')+'light';}catch(e){}
 var games=[],msgTimer=null,recentIds=[];
 function setConnection(online,host){var el=$('tp-connection');el.className=online?'online':'offline';$('tp-connection-label').textContent=online?'PC connesso':'PC non raggiungibile';$('tp-device').textContent=online?'PC: '+(host||'connesso'):'PC: non disponibile';}
 function pollStatus(){var x=new XMLHttpRequest();x.open('GET','/api/stats?_='+new Date().getTime(),true);x.timeout=4000;x.onreadystatechange=function(){if(x.readyState!==4)return;if(x.status===200){try{var s=JSON.parse(x.responseText);setConnection(true,s.host);}catch(e){setConnection(false);}}else setConnection(false);};x.onerror=function(){setConnection(false);};x.send();}
