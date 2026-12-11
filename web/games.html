@@ -77,17 +77,46 @@ body.light .empty{border-color:#c8d0da}
  .tile{width:calc(50% - 12px)}
  .tile .cardname{font-size:12px}
 }
+
+/* Shared TabPanel navigation */
+#tp-sidebar{position:fixed;z-index:50;left:0;top:0;bottom:0;width:226px;background:#0d141e;border-right:1px solid #253244;
+ display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding:22px 13px;color:#eaf1fa}
+#tp-logo{height:66px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 12px 20px;font-size:21px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+#tp-logo .mark{font-size:27px;color:#65b8ff;margin-right:10px}
+#tp-logo b{color:#65b8ff}
+#tp-links{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;margin-top:12px}
+.tp-link{height:54px;margin:4px 0;padding:0 13px;border-radius:8px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;color:#aab7c8;text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap}
+.tp-link .ico{width:32px;display:inline-block;font-size:20px;text-align:left;color:#9eacc0}
+.tp-link.active{background:#123d79;color:#fff;box-shadow:inset 3px 0 #48baff}
+.tp-link.active .ico{color:#fff}
+#tp-foot{margin-top:auto;padding:12px;color:#65758a;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.tp-content{margin-left:226px;min-width:0}
+body.light #tp-sidebar{background:#f7f9fc;border-color:#d6dfe9;color:#20242b}
+body.light .tp-link{color:#596575}
+body.light .tp-link.active{background:#dcecff;color:#174b87}
+body.light .tp-link .ico{color:#64758a}
+@media(max-width:760px){
+ #tp-sidebar{width:66px;padding:14px 7px}
+ #tp-logo{height:58px;padding:0;justify-content:center;font-size:0}
+ #tp-logo .mark{font-size:25px;margin:0}
+ #tp-logo b,#tp-logo .word,#tp-foot{display:none}
+ #tp-links{margin-top:14px}
+ .tp-link{height:50px;padding:0;justify-content:center;margin:5px 0}
+ .tp-link .ico{width:auto;text-align:center;font-size:21px}
+ .tp-link .label{display:none}
+ .tp-content{margin-left:66px}
+}
+#shell{margin-left:226px}
+@media(max-width:760px){#shell{margin-left:66px;padding:0 10px}}
 </style>
 </head>
 <body>
+<aside id="tp-sidebar"><div id="tp-logo"><span class="mark">◉</span><span class="word">Tab</span><b>Panel</b></div><nav id="tp-links"><a class="tp-link" href="/"><span class="ico">▦</span><span class="label">Pannello</span></a><a class="tp-link active" href="/games" aria-current="page"><span class="ico">▣</span><span class="label">Giochi</span></a><a class="tp-link" href="/control"><span class="ico">⌖</span><span class="label">Controllo</span></a><a class="tp-link" href="#"><span class="ico">⚙</span><span class="label">Impostazioni</span></a><a class="tp-link" href="#"><span class="ico">ⓘ</span><span class="label">Info</span></a></nav><div id="tp-foot">Gaming companion</div></aside>
 <div id="shell">
   <header id="top">
-    <div id="brand">TAB<b>PANEL</b></div>
-    <nav id="nav"><a class="navlink" href="/">Pannello</a><a class="navlink active" href="/games">Giochi</a></nav>
     <div id="tools">
       <input id="q" type="text" placeholder="Cerca nella libreria..." aria-label="Cerca giochi">
       <button class="action" id="refresh" type="button">Aggiorna</button>
-      <a class="action" href="/control">Controllo</a>
     </div>
   </header>
 
