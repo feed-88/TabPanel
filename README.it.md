@@ -60,7 +60,7 @@ cd pc
 dotnet publish -c Release -o out
 ```
 
-La compilazione produce `out\\TabPanel.exe`, un'applicazione autonoma in un singolo file.
+La compilazione produce `out\TabPanel.exe`, un'applicazione autonoma in un singolo file.
 
 ### App Android
 
@@ -77,7 +77,7 @@ Poi esegui:
 
 ```powershell
 cd android
-.\\build.ps1
+.\build.ps1
 ```
 
 Lo script produce `TabPanel.apk`. Se `debug.keystore` non esiste, ne genera uno. Questa chiave di debug è pensata per uso personale e test, non per la distribuzione sugli store.
@@ -99,7 +99,7 @@ Lo script produce `TabPanel.apk`. Se `debug.keystore` non esiste, ne genera uno.
 - Il controllo remoto e l'avvio dei giochi richiedono l'associazione tramite un **PIN a sei cifre** visualizzato sul PC.
 - Dopo cinque PIN errati in un minuto, l'associazione viene temporaneamente bloccata per un minuto.
 - Le pagine web e l'endpoint delle statistiche di sistema sono accessibili a chiunque si trovi sulla stessa rete: non richiedono il PIN.
-- Le informazioni sui dispositivi associati e il PIN sono salvati in `%APPDATA%\\TabPanel\\config.json`. Per reimpostare il PIN e scollegare i dispositivi, chiudi TabPanel, elimina il file e riavvia l'agente.
+- Le informazioni sui dispositivi associati e il PIN sono salvati in `%APPDATA%\TabPanel\config.json`. Per reimpostare il PIN e scollegare i dispositivi, chiudi TabPanel, elimina il file e riavvia l'agente.
 - L'app Android può avviare soltanto i giochi individuati dalla scansione: non accetta comandi o percorsi arbitrari.
 
 **Importante:** non esporre direttamente TabPanel a Internet e non utilizzarlo su reti non fidate.
