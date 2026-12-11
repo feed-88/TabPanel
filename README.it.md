@@ -31,18 +31,18 @@ Scarica l'ultima versione dalla pagina [GitHub Releases](https://github.com/feed
 
 | File | Dove installarlo | Requisiti |
 |---|---|---|
-| `TabPanel.exe` | PC Windows | Windows a 64 bit |
-| `TabPanel.apk` | Tablet Android o Android TV | Android 4.4 o superiore |
+| `TabPanel-<version>-win-x64.exe` | PC Windows | Windows a 64 bit |
+| `TabPanel-<version>.apk` | Tablet Android o Android TV | Android 4.4 o superiore |
 
 ### PC Windows
 
-1. Scarica e avvia `TabPanel.exe`.
+1. Scarica e avvia il file `TabPanel-<version>-win-x64.exe` dalla release.
 2. Quando Windows Firewall lo richiede, consenti l'accesso sulle **reti private**.
 3. TabPanel compare nell'area di notifica, vicino all'orologio. Dal menu puoi aprire il pannello, visualizzare PIN e indirizzi di rete oppure attivare l'avvio automatico con Windows.
 
 ### Tablet Android o TV
 
-1. Scarica e installa `TabPanel.apk`. Potrebbe essere necessario consentire l'installazione da origini sconosciute.
+1. Scarica e installa `TabPanel-<version>.apk` dalla release. Potrebbe essere necessario consentire l'installazione da origini sconosciute.
 2. Avvia TabPanel: l'app cerca automaticamente i PC con l'agente attivo.
 3. Seleziona il tuo PC. Se non compare, scegli **Indirizzo manuale** e inserisci `IP:8765`.
 4. Per usare touchpad, tastiera o avvio giochi, apri **Controllo** e inserisci il PIN a sei cifre mostrato sul PC.
