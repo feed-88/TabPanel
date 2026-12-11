@@ -7,155 +7,200 @@
 <style>
 /* ES5 / Chromium 30 (Android 4.4) safe */
 *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0)}
-html,body{margin:0;padding:0;background:#0b0f14;color:#e6edf3;font-family:Roboto,"Helvetica Neue",Arial,sans-serif}
-body{min-height:100%;padding:0 16px 24px;overflow-x:hidden}
-#top{min-height:76px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
-  -webkit-flex-wrap:wrap;flex-wrap:wrap;padding:10px 0; border-bottom:1px solid #222c38; margin-bottom:12px}
-#title{font-size:27px;font-weight:700;color:#e6edf3;margin:0 16px 0 8px;-webkit-flex:1;flex:1;white-space:nowrap}
-#count{font-size:13px;color:#c9d1d9;background:#1a2330;border:1px solid #2f3b4a;border-radius:20px;padding:6px 11px;margin-right:12px;white-space:nowrap}
-.btn{display:inline-block;background:#1a2330;color:#e6edf3;border:1px solid #344255;border-radius:9px;font-size:14px;
-  text-decoration:none;line-height:38px;height:40px;padding:0 14px;margin-left:8px;font-family:inherit;white-space:nowrap}
-.btn:active{background:#2a384a}
-.btn:focus,.tile:focus,#q:focus{outline:2px solid #58a6ff;outline-offset:2px}
-#q{height:40px;width:210px;border-radius:9px;border:1px solid #344255;background:#141b24;color:#e6edf3;
-  font-size:15px;padding:0 13px;font-family:inherit}
-#q::-webkit-input-placeholder{color:#8b98a5}
-#msg{min-height:24px;padding:5px 8px;font-size:14px;color:#8b98a5}
-#msg.ok{color:#3fb950}#msg.bad{color:#f85149}
-.tile{float:left;width:19%;margin:0.5%;background:#141b24;border:1px solid #263241;border-radius:12px;padding:0;
-  color:inherit;text-align:left;font-family:inherit;overflow:hidden;cursor:pointer;
-  -webkit-transition:border-color .15s,background .15s;transition:border-color .15s,background .15s}
-.tile:active{background:#222c38;border-color:#58a6ff}
-.cv{position:relative;padding-top:56.25%;background-color:#1a2330;background-position:center;background-repeat:no-repeat}
-.cv.img{background-size:cover}
-.cv.icon{background-size:auto;background-image:none}
-.cv:after{content:"";position:absolute;left:0;right:0;bottom:0;height:35%;
-  background:-webkit-linear-gradient(transparent,rgba(0,0,0,.32));background:linear-gradient(transparent,rgba(0,0,0,.32))}
-.cv .l{position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;font-size:44px;font-weight:300;color:#53657b;
-  line-height:100px;display:none}
-.cv.none .l{display:block}
-.nm{padding:11px 12px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}
-.grp{clear:both;margin:24px 0.5% 10px;padding:0 0 9px 11px;border-bottom:1px solid #263241;
-  border-left:3px solid #58a6ff;font-size:18px;font-weight:700;color:#e6edf3;line-height:22px}
-.grp span{display:inline-block;font-size:12px;font-weight:600;color:#aab7c4;background:#1a2330;
-  border:1px solid #2f3b4a;border-radius:12px;padding:2px 8px;margin-left:8px;vertical-align:2px}
-body.light .grp{color:#1f2328;border-bottom-color:#d0d7de;border-left-color:#0969da}
-#info{padding:44px 14px;text-align:center;color:#8b98a5;font-size:16px;line-height:1.7}
-.clr{clear:both}
-body.light{background:#eef1f5;color:#1f2328}
-body.light #top{border-bottom-color:#d0d7de}
-body.light #title{color:#1f2328}
-body.light #count{background:#fff;color:#57606a;border-color:#d0d7de}
-body.light .btn,body.light #q,body.light .tile{background:#fff;color:#1f2328;border-color:#d0d7de}
-body.light .btn:active{background:#f3f5f8}
-body.light .cv{background-color:#e8ecf0}
-body.light .cv .l{color:#8794a3}
-body.light .grp span{background:#fff;color:#57606a;border-color:#d0d7de}
-@media (max-width:1100px){.tile{width:24%}}
-@media (max-width:850px){.tile{width:32.33%}}
-@media (max-width:640px){
-  body{padding:0 10px 18px}
-  #top{min-height:0;padding:10px 0}
-  #title{-webkit-flex:1 1 100%;flex:1 1 100%;font-size:23px;margin:0 0 4px 4px}
-  #count{margin:0 auto 0 4px}
-  #q{-webkit-flex:1;flex:1;width:90px;min-width:90px}
-  .btn{margin-left:5px;padding:0 10px;font-size:13px}
-  .tile{width:48.99%;margin:0.5%}
-  .grp{font-size:17px;margin-top:20px}
-  .nm{font-size:13px;padding:10px}
+html,body{margin:0;padding:0;min-height:100%;background:#0b0e13;color:#f2f4f8;font-family:Roboto,"Helvetica Neue",Arial,sans-serif}
+body{overflow-x:hidden;padding-bottom:38px}
+button,input{font-family:inherit}
+#shell{max-width:1600px;margin:0 auto;padding:0 34px}
+#top{height:76px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;border-bottom:1px solid #252b35}
+#brand{font-size:23px;font-weight:800;letter-spacing:.3px;margin-right:28px;white-space:nowrap}
+#brand b{color:#65b8ff}
+#nav{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px}
+.navlink{color:#aab3c0;text-decoration:none;font-size:14px;padding:10px 12px;border-radius:7px}
+.navlink.active{color:#fff;background:#202733}
+#tools{-webkit-flex:1;flex:1;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;-webkit-align-items:center;align-items:center;gap:10px}
+#q{width:230px;height:40px;border:1px solid #303947;border-radius:8px;background:#171d26;color:#f2f4f8;font-size:14px;padding:0 13px;outline:none}
+#q:focus{border-color:#65b8ff}
+#q::-webkit-input-placeholder{color:#818d9c}
+.action{height:40px;border:1px solid #303947;border-radius:8px;background:#202733;color:#e8edf5;padding:0 14px;font-size:13px;text-decoration:none;line-height:38px;white-space:nowrap;cursor:pointer}
+.action:active{background:#303d4e}
+#intro{padding:27px 0 17px}
+#eyebrow{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#65b8ff;margin-bottom:8px}
+#heading{font-size:30px;font-weight:750;letter-spacing:-.5px;margin:0}
+#subheading{font-size:14px;color:#929eae;margin-top:7px}
+#msg{min-height:22px;padding:0 0 8px 0;font-size:13px;color:#9aa6b5}
+#msg.ok{color:#4bd18b}#msg.bad{color:#ff7777}
+.section{margin-top:22px}
+.sectionhead{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin:0 0 13px}
+.sectionhead h2{font-size:19px;font-weight:700;margin:0}
+.sectionhead .hint{font-size:12px;color:#8995a5;margin-left:10px}
+#recentWrap{display:none}
+.rail{display:-webkit-box;display:-webkit-flex;display:flex;overflow-x:auto;overflow-y:hidden;padding:2px 2px 13px;gap:14px;-webkit-overflow-scrolling:touch}
+.recentCard{display:block;-webkit-flex:0 0 218px;flex:0 0 218px;width:218px;border:1px solid #2a3340;border-radius:10px;overflow:hidden;background:#171e28;color:inherit;text-align:left;padding:0;cursor:pointer}
+.recentCard:active,.tile:active{border-color:#65b8ff;background:#222d3b}
+.art{position:relative;width:100%;padding-top:56.25%;background:#202a38 center center/cover no-repeat;overflow:hidden}
+.art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;background:-webkit-linear-gradient(transparent,rgba(0,0,0,.78));background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.art .fallback{position:absolute;left:0;right:0;top:0;bottom:0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;color:#718096;font-size:42px;font-weight:300}
+.art.hasImage .fallback{display:none}
+.cardname{padding:10px 11px 11px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tilegrid{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:-6px}
+.tile{display:block;width:calc(20% - 12px);margin:6px;border:1px solid #2a3340;border-radius:9px;overflow:hidden;background:#171e28;color:inherit;text-align:left;padding:0;cursor:pointer}
+.tile .art{padding-top:56.25%}
+.tile .cardname{min-height:39px}
+.source{display:inline-block;font-size:10px;font-weight:700;color:#9aa7b8;background:#222c39;border-radius:4px;padding:3px 6px;margin:0 0 9px 0;text-transform:uppercase;letter-spacing:.6px}
+#info{padding:34px 14px;text-align:center;color:#929eae;font-size:14px;line-height:1.7}
+#info .action{display:inline-block;margin-top:12px}
+#count{font-size:12px;color:#929eae;margin-left:auto}
+.empty{padding:22px;border:1px dashed #354152;border-radius:9px;color:#929eae;font-size:13px}
+body.light{background:#f0f2f5;color:#20242b}
+body.light #top{border-color:#d6dbe2}
+body.light #brand,body.light #heading,body.light .sectionhead h2{color:#20242b}
+body.light .navlink{color:#596575}
+body.light .navlink.active{color:#20242b;background:#e0e5ec}
+body.light #q,body.light .action,body.light .recentCard,body.light .tile{background:#fff;color:#20242b;border-color:#d6dbe2}
+body.light .cardname{color:#20242b}
+body.light .source{background:#e8edf3;color:#536173}
+body.light .empty{border-color:#c8d0da}
+@media(max-width:1050px){#shell{padding:0 22px}.tile{width:calc(25% - 12px)}}
+@media(max-width:700px){
+ #shell{padding:0 13px}
+ #top{height:auto;min-height:66px;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:10px 0}
+ #brand{font-size:20px;margin-right:12px}
+ #nav{display:none}
+ #tools{gap:6px}
+ #q{width:130px;min-width:80px;-webkit-flex:1;flex:1}
+ .action{padding:0 9px;font-size:12px}
+ #intro{padding:22px 0 12px}
+ #heading{font-size:25px}
+ .section{margin-top:18px}
+ .sectionhead h2{font-size:17px}
+ .recentCard{-webkit-flex-basis:178px;flex-basis:178px;width:178px}
+ .tile{width:calc(50% - 12px)}
+ .tile .cardname{font-size:12px}
 }
+
+/* Shared TabPanel navigation */
+#tp-sidebar{position:fixed;z-index:50;left:0;top:0;bottom:0;width:226px;background:#0d141e;border-right:1px solid #253244;
+ display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding:22px 13px;color:#eaf1fa}
+#tp-logo{height:66px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 12px 20px;font-size:21px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+#tp-logo .mark{font-size:27px;color:#65b8ff;margin-right:10px}
+#tp-logo b{color:#65b8ff}
+#tp-links{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;margin-top:12px}
+.tp-link{height:54px;margin:4px 0;padding:0 13px;border-radius:8px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;color:#aab7c8;text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap}
+.tp-link .ico{width:32px;display:inline-block;font-size:20px;text-align:left;color:#9eacc0}
+.tp-link.active{background:#123d79;color:#fff;box-shadow:inset 3px 0 #48baff}
+.tp-link.active .ico{color:#fff}
+#tp-foot{margin-top:auto;padding:12px;color:#65758a;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.tp-content{margin-left:226px;min-width:0}
+body.light #tp-sidebar{background:#f7f9fc;border-color:#d6dfe9;color:#20242b}
+body.light .tp-link{color:#596575}
+body.light .tp-link.active{background:#dcecff;color:#174b87}
+body.light .tp-link .ico{color:#64758a}
+@media(max-width:760px){
+ #tp-sidebar{width:66px;padding:14px 7px}
+ #tp-logo{height:58px;padding:0;justify-content:center;font-size:0}
+ #tp-logo .mark{font-size:25px;margin:0}
+ #tp-logo b,#tp-logo .word,#tp-foot{display:none}
+ #tp-links{margin-top:14px}
+ .tp-link{height:50px;padding:0;justify-content:center;margin:5px 0}
+ .tp-link .ico{width:auto;text-align:center;font-size:21px}
+ .tp-link .label{display:none}
+ .tp-content{margin-left:66px}
+}
+#shell{margin-left:226px}
+@media(max-width:760px){#shell{margin-left:66px;padding:0 10px}}
 </style>
 </head>
 <body>
-<div id="top">
-  <a class="btn" href="/">&larr; Pannello</a>
-  <div id="title">Giochi</div>
-  <span id="count"></span>
-  <input id="q" type="text" placeholder="Cerca...">
-  <a class="btn" href="/control">Controllo</a>
+<aside id="tp-sidebar"><div id="tp-logo"><span class="mark">◉</span><span class="word">Tab</span><b>Panel</b></div><nav id="tp-links"><a class="tp-link" href="/"><span class="ico">▦</span><span class="label">Pannello</span></a><a class="tp-link active" href="/giochi" aria-current="page"><span class="ico">▣</span><span class="label">Giochi</span></a><a class="tp-link" href="/control"><span class="ico">⌖</span><span class="label">Controllo</span></a><span class="tp-link" aria-disabled="true" style="opacity:.45;cursor:default"><span class="ico">⚙</span><span class="label">Impostazioni</span></span><span class="tp-link" aria-disabled="true" style="opacity:.45;cursor:default"><span class="ico">ⓘ</span><span class="label">Info</span></span></nav><div id="tp-foot">Gaming companion</div></aside>
+<div id="shell">
+  <header id="top">
+    <div id="tools">
+      <input id="q" type="text" placeholder="Cerca nella libreria..." aria-label="Cerca giochi">
+      <button class="action" id="refresh" type="button">Aggiorna</button>
+    </div>
+  </header>
+
+  <section id="intro">
+    <div id="eyebrow">La tua raccolta</div>
+    <h1 id="heading">I tuoi giochi</h1>
+    <div id="subheading">Tutti i giochi installati, pronti per essere avviati dal PC.</div>
+  </section>
+  <div id="msg" role="status"></div>
+
+  <section class="section" id="recentWrap">
+    <div class="sectionhead"><h2>Giocati di recente</h2><span class="hint">Riprendi da dove eri rimasto</span></div>
+    <div class="rail" id="recent"></div>
+  </section>
+
+  <section class="section" id="library">
+    <div class="sectionhead"><h2>Libreria</h2><span id="count"></span></div>
+    <div id="list"></div>
+  </section>
+  <div id="info"></div>
 </div>
-<div id="msg"></div>
-<div id="list"></div>
-<div id="info"></div>
-<div class="clr"></div>
 <script>
 (function(){
 function $(id){return document.getElementById(id);}
 function getCookie(){var m=document.cookie.match(/(?:^|;\s*)tp_token=([^;]*)/);return m?m[1]:'';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 try{if(localStorage.getItem('tp_theme')==='light')document.body.className='light';}catch(e){}
-var games=[],msgTimer=null;
-
-function say(t,cls){
-  var m=$('msg');m.textContent=t;m.className=cls||'';
-  if(msgTimer)clearTimeout(msgTimer);
-  if(t)msgTimer=setTimeout(function(){m.textContent='';m.className='';},5000);
-}
-function needPair(){
-  $('list').innerHTML='';$('count').textContent='';
-  $('info').innerHTML='Per vedere e avviare i giochi devi associare questo dispositivo.<br>'
-    +'Apri <b>Controllo</b> e inserisci il PIN che trovi sul PC (icona vicino all\'orologio &rarr; Mostra PIN).<br><br>'
-    +'<a class="btn" href="/control">Vai a Controllo</a>';
-}
+var games=[],msgTimer=null,recentIds=[];
 var GROUPS=[['steam','Steam'],['epic','Epic Games'],['gog','GOG']];
-function render(){
-  var q=$('q').value.toLowerCase(),h='',n=0,i,g,k,cnt,body,known={};
-  for(k=0;k<GROUPS.length;k++)known[GROUPS[k][0]]=1;
-  /* one section per launcher (unknown launchers go last under their own name) */
-  var groups=GROUPS.slice();
-  for(i=0;i<games.length;i++)if(!known[games[i].src]){known[games[i].src]=1;groups.push([games[i].src,games[i].src]);}
-  for(k=0;k<groups.length;k++){
-    body='';cnt=0;
-    for(i=0;i<games.length;i++){
-      g=games[i];
-      if(g.src!==groups[k][0])continue;
-      if(q&&g.name.toLowerCase().indexOf(q)<0)continue;
-      cnt++;
-      body+='<button class="tile" data-i="'+i+'"><div class="cv '+g.art+'" style="'
-        +(g.art!=='none'?'background-image:url(/api/cover?id='+encodeURIComponent(g.id)+')':'')+'"><span class="l">'
-        +esc(g.name.charAt(0).toUpperCase())+'</span></div><div class="nm">'+esc(g.name)+'</div></button>';
-    }
-    if(cnt){h+='<h2 class="grp">'+esc(groups[k][1])+' <span>'+cnt+'</span></h2>'+body+'<div class="clr"></div>';n+=cnt;}
-  }
-  $('list').innerHTML=h;
-  var t=$('list').getElementsByTagName('button');
-  for(i=0;i<t.length;i++)t[i].onclick=launch;
-  $('count').textContent=n+(n===1?' gioco':' giochi');
-  $('info').textContent=games.length===0?'Nessun gioco trovato (Steam, Epic Games o GOG non installati o senza giochi).':(n===0?'Nessun risultato.':'');
+function readRecent(){try{var v=JSON.parse(localStorage.getItem('tp_recent_games')||'[]');if(v&&v.length)recentIds=v;}catch(e){recentIds=[];}}
+function saveRecent(id){try{var a=[id],i;for(i=0;i<recentIds.length;i++)if(recentIds[i]!==id&&a.length<8)a.push(recentIds[i]);recentIds=a;localStorage.setItem('tp_recent_games',JSON.stringify(a));}catch(e){}}
+function say(t,cls){var m=$('msg');m.textContent=t;m.className=cls||'';if(msgTimer)clearTimeout(msgTimer);if(t)msgTimer=setTimeout(function(){m.textContent='';m.className='';},5000);}
+function needPair(){
+ $('list').innerHTML='';$('recent').innerHTML='';$('recentWrap').style.display='none';$('count').textContent='';
+ $('info').innerHTML='Per visualizzare e avviare i giochi devi associare questo dispositivo.<br>Apri <b>Controllo</b> e inserisci il PIN che trovi sul PC (icona vicino all\'orologio &rarr; Mostra PIN).<br><a class="action" href="/control">Vai a Controllo</a>';
 }
-function launch(){
-  var g=games[parseInt(this.getAttribute('data-i'),10)],x=new XMLHttpRequest();
-  say('Avvio di '+g.name+'...');
-  x.open('POST','/api/launch',true);
-  x.setRequestHeader('Content-Type','application/json');
-  x.setRequestHeader('X-Token',getCookie());
-  x.timeout=8000;
-  x.onreadystatechange=function(){
-    if(x.readyState!==4)return;
-    if(x.status===200)say('Avviato: '+g.name+' (guarda lo schermo del PC)','ok');
-    else if(x.status===401)needPair();
-    else if(x.status===429)say('Attendi qualche secondo prima di avviare un altro gioco','bad');
-    else if(x.status===404){say('Gioco non più disponibile: aggiorno l\'elenco','bad');load();}
-    else say('Impossibile avviare il gioco','bad');
-  };
-  x.send(JSON.stringify({id:g.id}));
+function artHtml(g){var url='/api/cover?id='+encodeURIComponent(g.id);if(g.art==='none')return '<div class="art"><span class="fallback">'+esc(g.name.charAt(0).toUpperCase())+'</span></div>';return '<div class="art" style="background-image:url('+url+')"></div>';}
+function cardHtml(g,cls){return '<button type="button" class="'+cls+'" data-id="'+esc(g.id)+'">'+artHtml(g)+'<div class="cardname">'+esc(g.name)+'</div></button>';}
+function launchById(id){
+ var g=null,i;for(i=0;i<games.length;i++)if(games[i].id===id){g=games[i];break;}if(!g)return;
+ var x=new XMLHttpRequest();say('Avvio di '+g.name+'...');
+ x.open('POST','/api/launch',true);x.setRequestHeader('Content-Type','application/json');x.setRequestHeader('X-Token',getCookie());x.timeout=8000;
+ x.onreadystatechange=function(){if(x.readyState!==4)return;
+  if(x.status===200){saveRecent(g.id);renderRecent();say('Avviato: '+g.name+' (guarda lo schermo del PC)','ok');}
+  else if(x.status===401)needPair();
+  else if(x.status===429)say('Attendi qualche secondo prima di avviare un altro gioco','bad');
+  else if(x.status===404){say('Gioco non più disponibile: aggiorno l\'elenco','bad');load();}
+  else say('Impossibile avviare il gioco','bad');
+ };
+ x.send(JSON.stringify({id:g.id}));
+}
+function bindLaunch(root){var a=root.getElementsByTagName('button'),i;for(i=0;i<a.length;i++)a[i].onclick=function(){launchById(this.getAttribute('data-id'));};}
+function renderRecent(){
+ var q=$('q').value.toLowerCase(),h='',i,g,n=0;
+ for(i=0;i<recentIds.length;i++){g=null;var j;for(j=0;j<games.length;j++)if(games[j].id===recentIds[i]){g=games[j];break;}
+  if(g&&(!q||g.name.toLowerCase().indexOf(q)>=0)){h+=cardHtml(g,'recentCard');n++;}
+ }
+ $('recent').innerHTML=h;$('recentWrap').style.display=n?'block':'none';bindLaunch($('recent'));
+}
+function render(){
+ var q=$('q').value.toLowerCase(),h='',n=0,i,k,g,groups=GROUPS.slice(),known={};
+ for(k=0;k<GROUPS.length;k++)known[GROUPS[k][0]]=1;
+ for(i=0;i<games.length;i++)if(!known[games[i].src]){known[games[i].src]=1;groups.push([games[i].src,games[i].src]);}
+ renderRecent();
+ for(k=0;k<groups.length;k++){
+  var body='',cnt=0;
+  for(i=0;i<games.length;i++){g=games[i];if(g.src!==groups[k][0]||(q&&g.name.toLowerCase().indexOf(q)<0))continue;body+=cardHtml(g,'tile');cnt++;}
+  if(cnt){h+='<section class="section"><div class="sectionhead"><h2>'+esc(groups[k][1])+'</h2><span class="hint">'+cnt+(cnt===1?' gioco':' giochi')+'</span></div><div class="tilegrid">'+body+'</div></section>';n+=cnt;}
+ }
+ $('list').innerHTML=h;bindLaunch($('list'));
+ $('count').textContent=n+(n===1?' gioco':' giochi');
+ $('info').textContent=games.length===0?'Nessun gioco trovato. Verifica che Steam, Epic Games o GOG siano installati e contengano giochi.':(n===0?'Nessun risultato per questa ricerca.':'');
 }
 function load(){
-  if(!getCookie()){needPair();return;}
-  var x=new XMLHttpRequest();
-  x.open('GET','/api/games?_='+new Date().getTime(),true);
-  x.setRequestHeader('X-Token',getCookie());
-  x.timeout=15000;
-  x.onreadystatechange=function(){
-    if(x.readyState!==4)return;
-    if(x.status===200){try{games=JSON.parse(x.responseText).games;render();}catch(e){say('Dati non validi','bad');}}
-    else if(x.status===401)needPair();
-    else say('PC non raggiungibile','bad');
-  };
-  x.send();
+ if(!getCookie()){needPair();return;}
+ say('');$('info').textContent='Caricamento libreria...';
+ var x=new XMLHttpRequest();x.open('GET','/api/games?_='+new Date().getTime(),true);x.setRequestHeader('X-Token',getCookie());x.timeout=15000;
+ x.onreadystatechange=function(){if(x.readyState!==4)return;
+  if(x.status===200){try{games=JSON.parse(x.responseText).games||[];readRecent();render();}catch(e){say('Dati non validi','bad');}}
+  else if(x.status===401)needPair();else say('PC non raggiungibile','bad');
+ };x.send();
 }
-$('q').oninput=render;
-load();
+$('q').oninput=render;$('refresh').onclick=load;
+readRecent();load();
 })();
 </script>
 </body>
