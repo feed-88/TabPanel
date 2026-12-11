@@ -60,7 +60,7 @@ cd pc
 dotnet publish -c Release -o out
 ```
 
-The build produces `out\\TabPanel.exe`, a self-contained single-file application.
+The build produces `out\TabPanel.exe`, a self-contained single-file application.
 
 ### Android app
 
@@ -77,7 +77,7 @@ Then run:
 
 ```powershell
 cd android
-.\\build.ps1
+.\build.ps1
 ```
 
 The script produces `TabPanel.apk`. If `debug.keystore` does not exist, it creates one. This debug key is intended for personal/testing use, not store distribution.
@@ -99,7 +99,7 @@ The script produces `TabPanel.apk`. If `debug.keystore` does not exist, it creat
 - Remote control and game launching require pairing with a **six-digit PIN** displayed on the PC.
 - After five incorrect PIN attempts within one minute, pairing is temporarily blocked for one minute.
 - The web pages and system statistics endpoint are accessible to anyone on the same network; they do not require the pairing PIN.
-- Paired-device information and the PIN are stored in `%APPDATA%\\TabPanel\\config.json`. To reset the PIN and remove paired devices, close TabPanel, delete this file and restart the agent.
+- Paired-device information and the PIN are stored in `%APPDATA%\TabPanel\config.json`. To reset the PIN and remove paired devices, close TabPanel, delete this file and restart the agent.
 - The Android app can launch only games discovered by the installed-game scan; it does not accept arbitrary commands or paths.
 
 **Important:** do not expose TabPanel directly to the internet or use it on an untrusted network.
