@@ -27,22 +27,52 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: |
           $tag = $env:TAG_NAME
-          if ($tag -notmatch '^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
-            throw "Invalid version tag '$tag'. Use vMAJOR.MINOR.PATCH, for example v1.2.0."
+          if ($tag -notmatch '^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?$') {
+            throw "Invalid version tag '$tag'. Use vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-(alpha|beta|rc).N, for example v1.2.0-rc.1."
           }
           $major = [int]$Matches[1]
           $minor = [int]$Matches[2]
           $patch = [int]$Matches[3]
-          if ($minor -gt 999 -or $patch -gt 999 -or $major -gt 2147) {
+          $channel = $Matches[4]
+          $sequence = if ($Matches[5]) { [int]$Matches[5] } else { 0 }
+
+          if ($minor -gt 999 -or $patch -gt 999 -or $major -gt 20) {
             throw 'Version components exceed the supported Android versionCode range.'
           }
+          if ($major -gt 65534 -or $minor -gt 65534 -or $patch -gt 65534) {
+            throw 'Version components exceed the .NET assembly version range.'
+          }
+
           $version = "$major.$minor.$patch"
-          $versionCode = ($major * 1000000) + ($minor * 1000) + $patch
-          if ($versionCode -gt 2100000000) { throw 'Android versionCode cannot exceed 2100000000.' }
-          if ($major -gt 65534 -or $minor -gt 65534 -or $patch -gt 65534) { throw 'Version components exceed the .NET assembly version range.' }
+          $versionName = $version
+          $isPrerelease = $false
+          $suffix = 99
+          if ($channel) {
+            if ($sequence -lt 1 -or $sequence -gt 19) {
+              throw 'Pre-release sequence must be between 1 and 19 for alpha, beta, and rc.'
+            }
+            $isPrerelease = $true
+            $versionName = "$version-$channel.$sequence"
+            $channelOffset = switch ($channel) {
+              'alpha' { 0 }
+              'beta'  { 20 }
+              'rc'    { 40 }
+            }
+            $suffix = $channelOffset + $sequence
+          }
+
+          # Reserve 100 versionCode values per MAJOR.MINOR.PATCH:
+          # alpha 1-19, beta 21-39, rc 41-59, stable 99.
+          $versionCode = ($major * 1000000 + $minor * 1000 + $patch) * 100 + $suffix
+          if ($versionCode -gt 2100000000) {
+            throw 'Android versionCode cannot exceed 2100000000.'
+          }
+
           "version=$version" >> $env:GITHUB_OUTPUT
+          "version_name=$versionName" >> $env:GITHUB_OUTPUT
           "version_code=$versionCode" >> $env:GITHUB_OUTPUT
-          Write-Host "Building TabPanel $version (Android versionCode $versionCode)"
+          "is_prerelease=$($isPrerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          Write-Host "Building TabPanel $versionName (Android versionCode $versionCode)"
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v6
@@ -96,19 +126,20 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ steps.version.outputs.version }}"
-          dotnet publish pc/TabPanel.csproj -c Release -r win-x64 --self-contained true -p:Version=$version -p:AssemblyVersion=$version -p:FileVersion=$version -p:InformationalVersion=$version -o artifacts/windows
+          $versionName = "${{ steps.version.outputs.version_name }}"
+          dotnet publish pc/TabPanel.csproj -c Release -r win-x64 --self-contained true -p:Version=$version -p:AssemblyVersion=$version -p:FileVersion=$version -p:InformationalVersion=$versionName -o artifacts/windows
           if ($LASTEXITCODE) { throw 'Windows publish failed.' }
           Copy-Item artifacts/windows/TabPanel.exe "artifacts/TabPanel.exe"
 
       - name: Set Android version from tag
         shell: pwsh
         run: |
-          $version = "${{ steps.version.outputs.version }}"
           $versionCode = "${{ steps.version.outputs.version_code }}"
+          $versionName = "${{ steps.version.outputs.version_name }}"
           $manifest = 'android/AndroidManifest.xml'
           $xml = Get-Content $manifest -Raw
           $xml = [regex]::Replace($xml, 'android:versionCode="\d+"', "android:versionCode=`"$versionCode`"")
-          $xml = [regex]::Replace($xml, 'android:versionName="[^"]+"', "android:versionName=`"$version`"")
+          $xml = [regex]::Replace($xml, 'android:versionName="[^"]+"', "android:versionName=`"$versionName`"")
           Set-Content -Path $manifest -Value $xml -Encoding utf8
 
       - name: Build and sign Android APK
@@ -120,14 +151,14 @@ jobs:
         run: |
           ./android/build.ps1
           if ($LASTEXITCODE) { throw 'Android build failed.' }
-          $version = "${{ steps.version.outputs.version }}"
           New-Item -ItemType Directory -Force artifacts | Out-Null
           Copy-Item android/TabPanel.apk "artifacts/TabPanel.apk"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: TabPanel v${{ steps.version.outputs.version }}
+          name: TabPanel ${{ steps.version.outputs.version_name }}
+          prerelease: ${{ steps.version.outputs.is_prerelease == 'true' }}
           generate_release_notes: true
           files: |
             artifacts/TabPanel.exe
