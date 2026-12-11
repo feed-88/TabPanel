@@ -292,7 +292,7 @@ function mx(){var m=1024,i,j;for(i=0;i<arguments.length;i++)for(j=0;j<arguments[
 
 /* ---------- render ---------- */
 function render(s){
-  last=s;
+  last=s;setConnection(true,s.host);
   $('title').textContent=s.host;
   var ex=s.extra||{},t=s.temps||{},st,rp=100*s.ram_used/s.ram_total;
   /* summary */
