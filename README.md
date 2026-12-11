@@ -82,6 +82,53 @@ cd android
 
 The script produces `TabPanel.apk`. If `debug.keystore` does not exist, it creates one. This debug key is intended for personal/testing use, not store distribution.
 
+## Automated releases
+
+The GitHub Actions workflow at `.github/workflows/release.yml` automatically builds the Windows executable and Android APK when a tag in the `vMAJOR.MINOR.PATCH` format is pushed (for example, `v1.2.0`). It then creates a GitHub Release and attaches:
+
+- `TabPanel-1.2.0-win-x64.exe`
+- `TabPanel-1.2.0.apk`
+
+### One-time Android signing setup
+
+To install future APKs as updates, every release must be signed with the same private key. Create a dedicated key once and keep it in a safe place:
+
+```powershell
+keytool -genkeypair -v -keystore tabpanel-release.keystore -alias tabpanel -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Choose a strong password when prompted and keep both the `tabpanel-release.keystore` file and its password safe. If the key is lost, you will no longer be able to sign compatible updates.
+
+Copy the key as Base64 to the clipboard:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("tabpanel-release.keystore")) | Set-Clipboard
+```
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions** and add these four *repository secrets*:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Base64 content copied to the clipboard |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | `tabpanel` |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+Never commit the keystore to the repository. The `.gitignore` file excludes keystore files.
+
+### Publish a new version
+
+After pushing your changes to the `main` branch, create and push a tag:
+
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+Replace `1.2.0` with the new version. The workflow reads the tag, updates Android and Windows version metadata, builds both packages and publishes the release. The Android version code is derived from the tag.
+
+**Note:** if a device already has an APK signed with the old debug key, the first installation of a release signed with the new dedicated key requires uninstalling the old app. Later releases can be installed as regular updates. Local app data may be lost when uninstalling.
+
 ## Repository layout
 
 | Path | Description |
@@ -108,7 +155,7 @@ The script produces `TabPanel.apk`. If `debug.keystore` does not exist, it creat
 
 - Windows does not allow remote control of elevated (administrator) windows, the lock screen or UAC prompts.
 - Games launch in the currently logged-in Windows session; they cannot be started while the PC is locked.
-- The Android APK is currently signed with a debug key and is intended for personal installation.
+- Local Android builds use a debug key; GitHub releases use the persistent signing key configured in repository secrets.
 - Epic Games detection may stop working after changes to the Epic Games launcher.
 - TabPanel is not a desktop or game streaming solution. For streaming, consider tools such as Sunshine and Moonlight.
 
