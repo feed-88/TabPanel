@@ -27,14 +27,14 @@ sealed class HttpRoutes
         {
             if (path == "/api/games" || path == "/api/cover")
             {
-                if (!Remote.TokenValid(TokenOf(headers, true))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
+                if (!Remote.TokenValid(HttpRequestParsing.TokenOf(headers, true))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
                 if (path == "/api/games")
                 {
                     var list = Games.All().Select(g => new { id = g.Id, name = g.Name, src = g.Src, art = g.Art }).ToList();
                     HttpServer.SendJson(ns, 200, new { games = list }, close);
                     return true;
                 }
-                var game = Games.Find(QueryValue(query, "id"));
+                var game = Games.Find(HttpRequestParsing.QueryValue(query, "id"));
                 var cover = game == null ? null : Games.Cover(game);
                 if (cover == null) HttpServer.Send(ns, 404, Encoding.ASCII.GetBytes("no cover"), "text/plain", close);
                 else HttpServer.Send(ns, 200, cover.Value.data, cover.Value.type, close, "private, max-age=3600");
@@ -86,7 +86,7 @@ sealed class HttpRoutes
         }
         else if (path == "/api/launch")
         {
-            if (!Remote.TokenValid(TokenOf(headers, false))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
+            if (!Remote.TokenValid(HttpRequestParsing.TokenOf(headers, false))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
             var game = Games.Find(obj["id"]?.ToString() ?? "");
             if (game == null) HttpServer.SendJson(ns, 404, new { error = "unknown game" }, close);
             else if (!Games.Launch(game)) HttpServer.SendJson(ns, 429, new { error = "busy" }, close);
@@ -107,25 +107,4 @@ sealed class HttpRoutes
         return true;
     }
 
-    /// <summary>Pairing token from the X-Token header, or from the tp_token cookie (for images and read-only calls).</summary>
-    static string? TokenOf(Dictionary<string, string> h, bool allowCookie)
-    {
-        if (h.TryGetValue("X-Token", out var t) && t.Length > 0) return t;
-        if (allowCookie && h.TryGetValue("Cookie", out var c))
-        {
-            var m = Regex.Match(c, @"(?:^|;\s*)tp_token=([^;]*)");
-            if (m.Success) return m.Groups[1].Value;
-        }
-        return null;
-    }
-
-    static string QueryValue(string query, string key)
-    {
-        foreach (var kv in query.Split('&'))
-        {
-            int i = kv.IndexOf('=');
-            if (i > 0 && kv[..i] == key) { try { return Uri.UnescapeDataString(kv[(i + 1)..]); } catch { return ""; } }
-        }
-        return "";
-    }
 }

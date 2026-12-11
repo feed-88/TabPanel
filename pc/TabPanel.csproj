@@ -28,4 +28,8 @@
     <EmbeddedResource Include="tabpanel.ico" LogicalName="tabpanel.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TabPanel.Tests" />
+  </ItemGroup>
+
 </Project>
