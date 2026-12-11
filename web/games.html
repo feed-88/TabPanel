@@ -124,7 +124,7 @@ function needPair(){
  $('list').innerHTML='';$('recent').innerHTML='';$('recentWrap').style.display='none';$('count').textContent='';
  $('info').innerHTML='Per visualizzare e avviare i giochi devi associare questo dispositivo.<br>Apri <b>Controllo</b> e inserisci il PIN che trovi sul PC (icona vicino all\'orologio &rarr; Mostra PIN).<br><a class="action" href="/control">Vai a Controllo</a>';
 }
-function artHtml(g){var url='/api/cover?id='+encodeURIComponent(g.id);return '<div class="art" style="background-image:url('+url+')"><span class="fallback">'+esc(g.name.charAt(0).toUpperCase())+'</span></div>';}
+function artHtml(g){var url='/api/cover?id='+encodeURIComponent(g.id);if(g.art==='none')return '<div class="art"><span class="fallback">'+esc(g.name.charAt(0).toUpperCase())+'</span></div>';return '<div class="art" style="background-image:url('+url+')"></div>';}
 function cardHtml(g,cls){return '<button type="button" class="'+cls+'" data-id="'+esc(g.id)+'">'+artHtml(g)+'<div class="cardname">'+esc(g.name)+'</div></button>';}
 function launchById(id){
  var g=null,i;for(i=0;i<games.length;i++)if(games[i].id===id){g=games[i];break;}if(!g)return;
