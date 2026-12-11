@@ -89,9 +89,7 @@ body.light .tp-link .ico{color:#64758a}
 .tp-content{position:absolute;left:226px;right:0;top:0;bottom:0;overflow:hidden}
 @media(max-width:760px){.tp-content{left:66px}}
 
-/* Control page: immersive layout, without the shared sidebar */
-#tp-sidebar{display:none}
-.tp-content{left:0!important;margin-left:0!important;width:100%}
+/* Control page keeps the shared sidebar, like the other sections */
 #bar{padding:0 12px;gap:8px;background:#101a28;border-bottom:1px solid #253b55}
 #back{background:#123d79;border:1px solid #2f81f7;color:#fff;font-weight:700;
   box-shadow:0 2px 8px rgba(31,111,235,.22);margin-right:0;white-space:nowrap}
@@ -398,7 +396,7 @@ drawOpt();
 /* ---------- physical keyboard / TV remote ---------- */
 var menuMode=false,menuIdx=1,rep={},enterDown=false;
 var menuItems=[
-  {el:$('bBack'),go:function(){location.href='/';}},
+  {el:$('back'),go:function(){location.href='/';}},
   {el:$('tPad'),go:function(){tab('pad');}},
   {el:$('tKb'),go:function(){tab('kb');}},
   {el:$('tOpt'),go:function(){tab('opt');}}
