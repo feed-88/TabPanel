@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,8 +23,10 @@ jobs:
       - name: Read and validate version tag
         id: version
         shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
         run: |
-          $tag = "${{ github.ref_name }}"
+          $tag = $env:TAG_NAME
           if ($tag -notmatch '^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
             throw "Invalid version tag '$tag'. Use vMAJOR.MINOR.PATCH, for example v1.2.0."
           }
@@ -37,6 +38,8 @@ jobs:
           }
           $version = "$major.$minor.$patch"
           $versionCode = ($major * 1000000) + ($minor * 1000) + $patch
+          if ($versionCode -gt 2100000000) { throw 'Android versionCode cannot exceed 2100000000.' }
+          if ($major -gt 65534 -or $minor -gt 65534 -or $patch -gt 65534) { throw 'Version components exceed the .NET assembly version range.' }
           "version=$version" >> $env:GITHUB_OUTPUT
           "version_code=$versionCode" >> $env:GITHUB_OUTPUT
           Write-Host "Building TabPanel $version (Android versionCode $versionCode)"
