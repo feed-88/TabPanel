@@ -21,11 +21,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- le pagine sono incorporate nell'exe: sorgenti nella cartella superiore -->
-    <EmbeddedResource Include="..\panel.html" LogicalName="panel.html" />
-    <EmbeddedResource Include="..\control.html" LogicalName="control.html" />
-    <EmbeddedResource Include="..\games.html" LogicalName="games.html" />
+    <!-- le pagine sono incorporate nell'exe dalla cartella web -->
+    <EmbeddedResource Include="..\web\panel.html" LogicalName="panel.html" />
+    <EmbeddedResource Include="..\web\control.html" LogicalName="control.html" />
+    <EmbeddedResource Include="..\web\games.html" LogicalName="games.html" />
     <EmbeddedResource Include="tabpanel.ico" LogicalName="tabpanel.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TabPanel.Tests" />
   </ItemGroup>
 
 </Project>

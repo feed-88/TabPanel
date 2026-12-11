@@ -1,0 +1,32 @@
+name: Build and test TabPanel
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build Windows app and run tests
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.404
+
+      - name: Restore application
+        run: dotnet restore pc/TabPanel.csproj
+
+      - name: Build application
+        run: dotnet build pc/TabPanel.csproj --configuration Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test tests/TabPanel.Tests/TabPanel.Tests.csproj --configuration Release
