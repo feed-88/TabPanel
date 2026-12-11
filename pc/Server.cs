@@ -33,6 +33,8 @@ sealed class HttpServer
         _pages["/"] = _pages["/index.html"] = Resource("panel.html");
         _pages["/control"] = Resource("control.html");
         _pages["/giochi"] = Resource("games.html");
+        _pages["/impostazioni"] = Resource("settings.html");
+        _pages["/info"] = Resource("info.html");
         _listener = new TcpListener(IPAddress.Any, _port);
         _listener.Start();
         new Thread(AcceptLoop) { IsBackground = true }.Start();

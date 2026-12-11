@@ -1,4 +1,5 @@
 using System.Text;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -40,6 +41,13 @@ sealed class HttpRoutes
                 return true;
             }
             if (path == "/api/stats") { HttpServer.Send(ns, 200, Encoding.UTF8.GetBytes(_stats.SnapshotJson()), "application/json", close); return true; }
+            if (path == "/api/info")
+            {
+                string version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                    ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "Sconosciuta";
+                HttpServer.SendJson(ns, 200, new { name = "TabPanel", version, developer = "feed-88", repository = "https://github.com/feed-88/TabPanel" }, close);
+                return true;
+            }
             if (_pages.TryGetValue(path, out var page)) { HttpServer.Send(ns, 200, page, "text/html; charset=utf-8", close); return true; }
             if (path == "/pin")
             {

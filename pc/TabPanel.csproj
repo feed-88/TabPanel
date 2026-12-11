@@ -25,6 +25,8 @@
     <EmbeddedResource Include="..\web\panel.html" LogicalName="panel.html" />
     <EmbeddedResource Include="..\web\control.html" LogicalName="control.html" />
     <EmbeddedResource Include="..\web\games.html" LogicalName="games.html" />
+    <EmbeddedResource Include="..\web\settings.html" LogicalName="settings.html" />
+    <EmbeddedResource Include="..\web\info.html" LogicalName="info.html" />
     <EmbeddedResource Include="tabpanel.ico" LogicalName="tabpanel.ico" />
   </ItemGroup>
 
