@@ -19,6 +19,7 @@ import remote
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 HERE = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.abspath(os.path.join(HERE, "..", "..", "web"))
 HISTORY = 60  # samples kept for the sparklines
 
 kernel32 = ctypes.windll.kernel32
@@ -262,7 +263,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/stats":
             self._json(200, snapshot())
         elif path in PAGES:
-            with open(os.path.join(HERE, PAGES[path]), "rb") as f:
+            with open(os.path.join(WEB, PAGES[path]), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
         elif path == "/pin":
             # Only reachable from this PC itself: shows the pairing PIN.
