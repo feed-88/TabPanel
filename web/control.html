@@ -143,7 +143,7 @@ body.light .tp-link .ico{color:#64758a}
 <script>
 (function(){
 function $(id){return document.getElementById(id);}
-function getCookie(){var m=document.cookie.match(/(?:^|;\s*)tp_token=([^;]*)/);return m?m[1]:'';}
+function getCookie(name){name=name||'tp_token';var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+name+'=([^;]*)'));return m?m[1]:'';}
 function setCookie(v){document.cookie='tp_token='+v+'; path=/; max-age=315360000';}
 var token=getCookie(),queue=[],busy=false,lastTouch=0;
 
