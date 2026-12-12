@@ -5,10 +5,18 @@ using System.Text;
 
 namespace TabPanel;
 
-/// <summary>Minimal HTTP/1.1 server (keep-alive) on a raw TcpListener: no URL reservation or admin rights needed.</summary>
+/// <summary>Minimal HTTP/1.1 server with bounded connections, requests and input sizes.</summary>
 sealed class HttpServer
 {
+    const int MaxConcurrentClients = 64;
+    const int MaxRequestsPerConnection = 100;
+    const int MaxHeaderCount = 64;
+    const int MaxHeaderBytes = 16 * 1024;
+    const int MaxBodyBytes = 16 * 1024;
+    const int ClientTimeoutMs = 15_000;
+
     readonly int _port;
+    readonly SemaphoreSlim _clients = new(MaxConcurrentClients, MaxConcurrentClients);
     TcpListener? _listener;
     readonly Dictionary<string, byte[]> _pages = new();
     readonly HttpRoutes _routes;
@@ -36,20 +44,46 @@ sealed class HttpServer
         _pages["/impostazioni"] = Resource("settings.html");
         _pages["/info"] = Resource("info.html");
         _listener = new TcpListener(IPAddress.Any, _port);
-        _listener.Start();
-        new Thread(AcceptLoop) { IsBackground = true }.Start();
+        _listener.Start(64);
+        new Thread(AcceptLoop) { IsBackground = true, Name = "TabPanel HTTP accept" }.Start();
     }
 
     void AcceptLoop()
     {
         while (true)
         {
+            TcpClient? client = null;
             try
             {
-                var c = _listener!.AcceptTcpClient();
-                ThreadPool.QueueUserWorkItem(_ => Handle(c));
+                client = _listener!.AcceptTcpClient();
+                if (!_clients.Wait(0))
+                {
+                    try
+                    {
+                        client.SendTimeout = 1000;
+                        SendJson(client.GetStream(), 503, new { error = "server busy" }, true);
+                    }
+                    catch { }
+                    client.Dispose();
+                    continue;
+                }
+
+                var accepted = client;
+                if (!ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    try { Handle(accepted); }
+                    finally { _clients.Release(); }
+                }))
+                {
+                    accepted.Dispose();
+                    _clients.Release();
+                }
             }
-            catch { Thread.Sleep(100); }
+            catch
+            {
+                client?.Dispose();
+                Thread.Sleep(100);
+            }
         }
     }
 
@@ -72,13 +106,15 @@ sealed class HttpServer
     internal static string Reason(int code) => code switch
     {
         200 => "OK", 400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden",
-        404 => "Not Found", 413 => "Payload Too Large", 429 => "Too Many Requests", _ => "Error",
+        404 => "Not Found", 413 => "Payload Too Large", 429 => "Too Many Requests",
+        503 => "Service Unavailable", _ => "Error",
     };
 
     internal static void Send(Stream s, int code, byte[] body, string ctype, bool close, string cache = "no-store")
     {
         var head = $"HTTP/1.1 {code} {Reason(code)}\r\nContent-Type: {ctype}\r\nContent-Length: {body.Length}\r\n" +
-                   $"Cache-Control: {cache}\r\nConnection: {(close ? "close" : "keep-alive")}\r\n\r\n";
+                   $"Cache-Control: {cache}\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n" +
+                   $"X-Frame-Options: DENY\r\nConnection: {(close ? "close" : "keep-alive")}\r\n\r\n";
         var hb = Encoding.ASCII.GetBytes(head);
         var all = new byte[hb.Length + body.Length];
         hb.CopyTo(all, 0);
@@ -87,7 +123,12 @@ sealed class HttpServer
     }
 
     internal static void SendJson(Stream s, int code, object obj, bool close = false) =>
-        Send(s, code, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(obj), "application/json", close);
+        Send(s, code, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(obj), "application/json; charset=utf-8", close);
+
+    void BadRequest(Stream stream)
+    {
+        try { SendJson(stream, 400, new { error = "bad request" }, true); } catch { }
+    }
 
     void Handle(TcpClient c)
     {
@@ -96,47 +137,73 @@ sealed class HttpServer
             using (c)
             {
                 c.NoDelay = true;
-                c.ReceiveTimeout = 60000;
-                c.SendTimeout = 10000;
+                c.ReceiveTimeout = ClientTimeoutMs;
+                c.SendTimeout = 10_000;
                 bool local = c.Client.RemoteEndPoint is IPEndPoint ep && IPAddress.IsLoopback(ep.Address);
                 var ns = c.GetStream();
                 var rs = new BufferedStream(ns, 8192);
-                while (true)
+
+                for (int requestNumber = 0; requestNumber < MaxRequestsPerConnection; requestNumber++)
                 {
                     string? reqLine = ReadLine(rs);
                     if (reqLine == null) break;
-                    if (reqLine.Length == 0) continue;
-                    var parts = reqLine.Split(' ');
-                    if (parts.Length < 2) break;
-                    string method = parts[0], path = parts[1].Split('?')[0];
-                    int qi = parts[1].IndexOf('?');
-                    string query = qi >= 0 ? parts[1][(qi + 1)..] : "";
-
-                    var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    for (int i = 0; i < 100; i++)
+                    if (!HttpRequestParsing.TryParseRequestLine(reqLine, out var method, out var target, out var version))
                     {
-                        string? h = ReadLine(rs);
-                        if (string.IsNullOrEmpty(h)) break;
-                        int idx = h.IndexOf(':');
-                        if (idx > 0) headers[h[..idx].Trim()] = h[(idx + 1)..].Trim();
-                    }
-
-                    int n = 0;
-                    if (headers.TryGetValue("Content-Length", out var cl)) int.TryParse(cl, out n);
-                    if (n < 0 || n > 16384)
-                    {
-                        SendJson(ns, 413, new { error = "too large" }, true);
+                        BadRequest(ns);
                         break;
                     }
-                    var body = new byte[n];
-                    for (int got = 0; got < n;)
+
+                    var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    int headerBytes = 0;
+                    bool headerEnd = false;
+                    for (int i = 0; i < MaxHeaderCount; i++)
                     {
-                        int r = rs.Read(body, got, n - got);
-                        if (r <= 0) throw new IOException("closed");
-                        got += r;
+                        string? h = ReadLine(rs);
+                        if (h == null) break;
+                        headerBytes += Encoding.UTF8.GetByteCount(h) + 2;
+                        if (headerBytes > MaxHeaderBytes)
+                        {
+                            SendJson(ns, 413, new { error = "headers too large" }, true);
+                            return;
+                        }
+                        if (h.Length == 0) { headerEnd = true; break; }
+                        if (!HttpRequestParsing.TryParseHeader(h, headers))
+                        {
+                            BadRequest(ns);
+                            return;
+                        }
+                    }
+                    if (!headerEnd)
+                    {
+                        BadRequest(ns);
+                        break;
                     }
 
-                    bool close = headers.TryGetValue("Connection", out var conn) && conn.Equals("close", StringComparison.OrdinalIgnoreCase);
+                    if (!HttpRequestParsing.TryGetContentLength(headers, MaxBodyBytes, out int bodyLength))
+                    {
+                        SendJson(ns, 400, new { error = "invalid content length or transfer encoding" }, true);
+                        break;
+                    }
+
+                    var body = new byte[bodyLength];
+                    for (int got = 0; got < bodyLength;)
+                    {
+                        int read = rs.Read(body, got, bodyLength - got);
+                        if (read <= 0) throw new IOException("incomplete request body");
+                        got += read;
+                    }
+
+                    string path = target.Split('?')[0];
+                    int qi = target.IndexOf('?');
+                    string query = qi >= 0 ? target[(qi + 1)..] : "";
+                    bool close = version == "HTTP/1.0";
+                    if (headers.TryGetValue("Connection", out var conn))
+                    {
+                        var directives = conn.Split(',').Select(x => x.Trim());
+                        if (directives.Any(x => x.Equals("close", StringComparison.OrdinalIgnoreCase))) close = true;
+                        else if (directives.Any(x => x.Equals("keep-alive", StringComparison.OrdinalIgnoreCase))) close = false;
+                    }
+
                     if (!_routes.Route(ns, method, path, query, body, headers, local, ref close)) break;
                     if (close) break;
                 }
