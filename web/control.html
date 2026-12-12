@@ -206,7 +206,7 @@ function submitPin(){
     else if(x.status===403){showPair('PIN errato');}
     else{showPair('PC non raggiungibile');}
   };
-  x.send(JSON.stringify({pin:pin}));
+  x.send(JSON.stringify({pin:pin,deviceId:getCookie('tp_device_id')}));
 }
 (function buildKeypad(){
   var kp=$('keypad'),labels=['1','2','3','4','5','6','7','8','9','C','0','OK'],i;
