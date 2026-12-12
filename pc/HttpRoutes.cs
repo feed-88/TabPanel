@@ -27,7 +27,7 @@ sealed class HttpRoutes
         {
             if (path == "/api/games" || path == "/api/cover")
             {
-                if (!Remote.TokenValid(HttpRequestParsing.TokenOf(headers, true))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
+                if (!Remote.TokenValid(HttpRequestParsing.TokenOf(headers, true), HttpRequestParsing.DeviceIdOf(headers))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
                 if (path == "/api/games")
                 {
                     var list = Games.All().Select(g => new { id = g.Id, name = g.Name, src = g.Src, art = g.Art }).ToList();
@@ -105,7 +105,7 @@ sealed class HttpRoutes
         }
         else if (path == "/api/launch")
         {
-            if (!Remote.TokenValid(HttpRequestParsing.TokenOf(headers, false))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
+            if (!Remote.TokenValid(HttpRequestParsing.TokenOf(headers, false), HttpRequestParsing.DeviceIdOf(headers))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
             var game = Games.Find(obj["id"]?.ToString() ?? "");
             if (game == null) HttpServer.SendJson(ns, 404, new { error = "unknown game" }, close);
             else if (!Games.Launch(game)) HttpServer.SendJson(ns, 429, new { error = "busy" }, close);
@@ -114,7 +114,7 @@ sealed class HttpRoutes
         else if (path == "/api/input")
         {
             headers.TryGetValue("X-Token", out var tk);
-            if (!Remote.TokenValid(tk)) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
+            if (!Remote.TokenValid(tk, HttpRequestParsing.DeviceIdOf(headers))) { HttpServer.SendJson(ns, 401, new { error = "unauthorized" }, close); return true; }
             if (obj["ops"] is not JsonArray ops || ops.Any(o => o is not JsonObject))
             {
                 HttpServer.SendJson(ns, 400, new { error = "bad ops" }, close);
