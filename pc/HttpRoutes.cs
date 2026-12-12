@@ -97,8 +97,10 @@ sealed class HttpRoutes
         else if (path == "/api/pair")
         {
             string pin = obj["pin"]?.ToString() ?? "";
-            string status = Remote.Pair(pin, out var token);
+            string deviceId = obj["deviceId"]?.ToString() ?? "";
+            string status = Remote.Pair(pin, deviceId, out var token);
             if (status == "ok") HttpServer.SendJson(ns, 200, new { token }, close);
+            else if (status == "invalid-device") HttpServer.SendJson(ns, 400, new { error = status }, close);
             else HttpServer.SendJson(ns, status == "locked" ? 429 : 403, new { error = status }, close);
         }
         else if (path == "/api/launch")
