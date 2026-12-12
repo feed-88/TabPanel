@@ -134,24 +134,14 @@ public class MainActivity extends Activity {
         return a.endsWith("/") ? a : a + "/";
     }
 
+    /**
+     * The app must gate every startup behind the pairing PIN.
+     * A previously issued device token is retained for API requests after pairing,
+     * but it must not silently bypass the startup PIN prompt.
+     */
     private void ensurePairedAndLoad() {
-        String token = pref(KEY_TOKEN);
-        if (token.length() == 0) {
-            String cookies = CookieManager.getInstance().getCookie(baseUrl());
-            if (cookies != null) {
-                for (String part : cookies.split(";")) {
-                    String[] kv = part.trim().split("=", 2);
-                    if (kv.length == 2 && "tp_token".equals(kv[0])) {
-                        token = kv[1];
-                        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TOKEN, token).commit();
-                        break;
-                    }
-                }
-            }
-        }
         if (pref(KEY_ADDR).length() == 0) return;
-        if (token.length() == 0) promptPin();
-        else validateTokenAndLoad(token);
+        promptPin();
     }
 
     private void validateTokenAndLoad(final String token) {
