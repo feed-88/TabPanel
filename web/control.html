@@ -145,6 +145,14 @@ body.light .tp-link .ico{color:#64758a}
 function $(id){return document.getElementById(id);}
 function getCookie(name){name=name||'tp_token';var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+name+'=([^;]*)'));return m?m[1]:'';}
 function setCookie(v){document.cookie='tp_token='+v+'; path=/; max-age=315360000';}
+function deviceId(){
+  var id=getCookie('tp_device_id');
+  if(id)return id;
+  try{id=localStorage.getItem('tp_device_id')||'';}catch(e){id='';}
+  if(!id){id='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});try{localStorage.setItem('tp_device_id',id);}catch(e){}}
+  document.cookie='tp_device_id='+id+'; path=/; max-age=315360000';
+  return id;
+}
 var token=getCookie(),queue=[],busy=false,lastTouch=0;
 
 /* ---------- sending ---------- */
@@ -206,7 +214,7 @@ function submitPin(){
     else if(x.status===403){showPair('PIN errato');}
     else{showPair('PC non raggiungibile');}
   };
-  x.send(JSON.stringify({pin:pin,deviceId:getCookie('tp_device_id')}));
+  x.send(JSON.stringify({pin:pin,deviceId:deviceId()}));
 }
 (function buildKeypad(){
   var kp=$('keypad'),labels=['1','2','3','4','5','6','7','8','9','C','0','OK'],i;
