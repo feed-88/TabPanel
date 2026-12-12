@@ -149,6 +149,7 @@ public class MainActivity extends Activity {
                 }
             }
         }
+        if (pref(KEY_ADDR).length() == 0) return;
         if (token.length() == 0) promptPin();
         else { setWebCookies(token); load(); }
     }
@@ -158,7 +159,6 @@ public class MainActivity extends Activity {
         cm.setAcceptCookie(true);
         if (token != null && token.length() > 0) cm.setCookie(baseUrl(), "tp_token=" + token + "; Path=/");
         cm.setCookie(baseUrl(), "tp_device_id=" + deviceId() + "; Path=/");
-        cm.flush();
     }
 
     private void promptPin() {
