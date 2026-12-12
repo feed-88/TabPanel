@@ -87,19 +87,23 @@ static class Remote
     }
 
     /// <summary>"ok" (token issued) | "bad" | "locked" | "invalid-device"</summary>
-    public static string Pair(string pin, string deviceId, out string? token)
+    public static string Pair(string pin, string deviceId, string remoteAddress, out string? token)
     {
         token = null;
         if (string.IsNullOrWhiteSpace(deviceId) || !Regex.IsMatch(deviceId, @"^[A-Fa-f0-9-]{16,64}$"))
             return "invalid-device";
+        string deviceKey = "device:" + deviceId;
+        string addressKey = "address:" + remoteAddress;
         lock (Lock)
         {
             var now = DateTime.UtcNow;
-            if (PairingAttempts.IsLocked(deviceId, now)) return "locked";
+            if (PairingAttempts.IsLocked(deviceKey, now) || PairingAttempts.IsLocked(addressKey, now))
+                return "locked";
             var cfg = Load();
             if (!SameSecret(pin, cfg["pin"]!.ToString()))
             {
-                PairingAttempts.RegisterFailure(deviceId, now);
+                PairingAttempts.RegisterFailure(deviceKey, now);
+                PairingAttempts.RegisterFailure(addressKey, now);
                 return "bad";
             }
             token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
@@ -111,7 +115,8 @@ static class Remote
             }
             devices.Add(new JsonObject { ["id"] = deviceId, ["token"] = token });
             while (devices.Count > MaxTokens) devices.RemoveAt(0);
-            PairingAttempts.Clear(deviceId);
+            PairingAttempts.Clear(deviceKey);
+            PairingAttempts.Clear(addressKey);
             Save(cfg);
             return "ok";
         }
