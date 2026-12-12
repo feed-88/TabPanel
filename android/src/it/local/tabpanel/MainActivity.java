@@ -150,8 +150,45 @@ public class MainActivity extends Activity {
             }
         }
         if (pref(KEY_ADDR).length() == 0) return;
+        if (pref(KEY_ADDR).length() == 0) return;
         if (token.length() == 0) promptPin();
-        else { setWebCookies(token); load(); }
+        else validateTokenAndLoad(token);
+    }
+
+    private void validateTokenAndLoad(final String token) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                int status = 0;
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(baseUrl() + "api/games").openConnection();
+                    c.setRequestMethod("GET");
+                    c.setConnectTimeout(4000);
+                    c.setReadTimeout(4000);
+                    c.setRequestProperty("X-Token", token);
+                    status = c.getResponseCode();
+                    if (status >= 200 && status < 300) {
+                        java.io.InputStream in = c.getInputStream();
+                        while (in.read() != -1) { }
+                        in.close();
+                    }
+                } catch (Exception ignore) {
+                } finally { if (c != null) c.disconnect(); }
+                final int result = status;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (result == 401) {
+                            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_TOKEN).commit();
+                            CookieManager.getInstance().setCookie(baseUrl(), "tp_token=; Max-Age=0; Path=/");
+                            promptPin();
+                        } else {
+                            setWebCookies(token);
+                            load();
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 
     private void setWebCookies(String token) {
