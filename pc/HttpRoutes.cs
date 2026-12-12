@@ -21,7 +21,7 @@ sealed class HttpRoutes
 
     /// <summary>Returns false if the connection must be closed.</summary>
     public bool Route(Stream ns, string method, string path, string query, byte[] body,
-        Dictionary<string, string> headers, bool local, ref bool close)
+        Dictionary<string, string> headers, bool local, string remoteAddress, ref bool close)
     {
         if (method == "GET" || method == "HEAD")
         {
@@ -98,7 +98,7 @@ sealed class HttpRoutes
         {
             string pin = obj["pin"]?.ToString() ?? "";
             string deviceId = obj["deviceId"]?.ToString() ?? "";
-            string status = Remote.Pair(pin, deviceId, out var token);
+            string status = Remote.Pair(pin, deviceId, remoteAddress, out var token);
             if (status == "ok") HttpServer.SendJson(ns, 200, new { token }, close);
             else if (status == "invalid-device") HttpServer.SendJson(ns, 400, new { error = status }, close);
             else HttpServer.SendJson(ns, status == "locked" ? 429 : 403, new { error = status }, close);
