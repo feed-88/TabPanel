@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,7 +33,7 @@ jobs:
         run: dotnet test tests/TabPanel.Tests/TabPanel.Tests.csproj --configuration Release
 
   build-android:
-    name: Build Android APK
+    name: Build and validate Android APK
     runs-on: windows-latest
     steps:
       - name: Checkout source
@@ -55,3 +56,54 @@ jobs:
       - name: Build APK
         shell: pwsh
         run: ./android/build.ps1
+
+      - name: Validate APK package, contents and signature
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apk = Join-Path $PWD 'android/TabPanel.apk'
+          if (-not (Test-Path $apk)) { throw "APK not found: $apk" }
+          if ((Get-Item $apk).Length -le 0) { throw 'APK is empty' }
+
+          $buildTools = Get-ChildItem (Join-Path $env:ANDROID_SDK_ROOT 'build-tools') -Directory |
+            Sort-Object { [version]$_.Name } |
+            Select-Object -Last 1
+          if (-not $buildTools) { throw 'Android build-tools not found' }
+
+          $aapt = Join-Path $buildTools.FullName 'aapt.exe'
+          $apksigner = Join-Path $buildTools.FullName 'apksigner.bat'
+          $zipalign = Join-Path $buildTools.FullName 'zipalign.exe'
+
+          $badging = & $aapt dump badging $apk
+          if ($LASTEXITCODE -ne 0) { throw 'aapt could not read APK metadata' }
+          $badgingText = $badging -join "`n"
+
+          if ($badgingText -notmatch "package: name='it\.local\.tabpanel'") {
+            throw 'Unexpected or missing Android package name'
+          }
+          if ($badgingText -notmatch "versionCode='2'") { throw 'Unexpected Android versionCode' }
+          if ($badgingText -notmatch "versionName='1\.1'") { throw 'Unexpected Android versionName' }
+          if ($badgingText -notmatch "sdkVersion:'19'") { throw 'Unexpected or missing minSdkVersion' }
+
+          $entries = & (Join-Path $env:JAVA_HOME 'bin/jar.exe') tf $apk
+          if ($LASTEXITCODE -ne 0) { throw 'APK archive integrity check failed' }
+          if ($entries -notcontains 'classes.dex') { throw 'APK does not contain classes.dex' }
+          if (-not ($entries | Where-Object { $_ -match '^res/' })) {
+            throw 'APK does not contain compiled resources'
+          }
+
+          & $zipalign -c -v 4 $apk
+          if ($LASTEXITCODE -ne 0) { throw 'APK zip alignment check failed' }
+
+          & $apksigner verify --verbose --print-certs $apk
+          if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed' }
+
+          Write-Host "APK validation passed: $apk"
+
+      - name: Upload validated APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: TabPanel-Android-APK
+          path: android/TabPanel.apk
+          if-no-files-found: error
+          retention-days: 14
