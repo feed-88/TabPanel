@@ -18,7 +18,17 @@ internal sealed class PairingAttemptLimiter
     public void RegisterFailure(string deviceId, DateTime now)
     {
         if (!_failures.TryGetValue(deviceId, out var failures))
+        {
+            if (_failures.Count >= 512)
+            {
+                foreach (var key in _failures.Keys.ToArray())
+                {
+                    if (_failures[key].All(t => now - t >= Window)) _failures.Remove(key);
+                }
+                if (_failures.Count >= 512) _failures.Remove(_failures.Keys.First());
+            }
             _failures[deviceId] = failures = new List<DateTime>();
+        }
         failures.RemoveAll(t => now - t >= Window);
         failures.Add(now);
     }
