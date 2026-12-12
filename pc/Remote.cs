@@ -15,7 +15,7 @@ static class Remote
     static readonly string ConfigFile = Path.Combine(ConfigDir, "config.json");
     const int MaxTokens = 20;
     static readonly object Lock = new();
-    static readonly Dictionary<string, List<DateTime>> FailsByDevice = new(StringComparer.OrdinalIgnoreCase);
+    static readonly PairingAttemptLimiter PairingAttempts = new();
 
     // ------------------------------------------------------------ config
     static JsonObject Load()
@@ -75,7 +75,7 @@ static class Remote
             ((JsonArray)cfg["tokens"]!).Clear();
             ((JsonArray)cfg["devices"]!).Clear();
             Save(cfg);
-            FailsByDevice.Clear();
+            PairingAttempts.ClearAll();
             return pin;
         }
     }
@@ -95,14 +95,11 @@ static class Remote
         lock (Lock)
         {
             var now = DateTime.UtcNow;
-            if (!FailsByDevice.TryGetValue(deviceId, out var fails))
-                FailsByDevice[deviceId] = fails = new List<DateTime>();
-            fails.RemoveAll(t => (now - t).TotalSeconds >= 60);
-            if (fails.Count >= 5) return "locked";
+            if (PairingAttempts.IsLocked(deviceId, now)) return "locked";
             var cfg = Load();
             if (!SameSecret(pin, cfg["pin"]!.ToString()))
             {
-                fails.Add(now);
+                PairingAttempts.RegisterFailure(deviceId, now);
                 return "bad";
             }
             token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
@@ -114,7 +111,7 @@ static class Remote
             }
             devices.Add(new JsonObject { ["id"] = deviceId, ["token"] = token });
             while (devices.Count > MaxTokens) devices.RemoveAt(0);
-            fails.Clear();
+            PairingAttempts.Clear(deviceId);
             Save(cfg);
             return "ok";
         }
