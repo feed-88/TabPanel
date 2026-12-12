@@ -8,8 +8,8 @@
 $ErrorActionPreference = 'Stop'
 $here  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $tools = Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'tabpanel-tools'
-$jdk   = (Get-ChildItem (Join-Path $tools 'jdk') -Directory | Select-Object -First 1).FullName
-$sdk   = Join-Path $tools 'sdk'
+$jdk   = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { (Get-ChildItem (Join-Path $tools 'jdk') -Directory | Select-Object -First 1).FullName }
+$sdk   = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } elseif ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $tools 'sdk' }
 $bt    = (Get-ChildItem (Join-Path $sdk 'build-tools') -Directory | Sort-Object Name | Select-Object -Last 1).FullName
 $jar   = Join-Path $sdk 'platforms\android-19\android.jar'
 $env:JAVA_HOME = $jdk

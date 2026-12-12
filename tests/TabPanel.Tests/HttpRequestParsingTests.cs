@@ -110,6 +110,29 @@ public class HttpRequestParsingTests
     }
 
     [Fact]
+    public void DeviceIdOf_PrefersExplicitHeader()
+    {
+        var headers = new Dictionary<string, string>
+        {
+            ["X-Device-ID"] = "android-device-id",
+            ["Cookie"] = "tp_device_id=browser-device-id"
+        };
+
+        Assert.Equal("android-device-id", HttpRequestParsing.DeviceIdOf(headers));
+    }
+
+    [Fact]
+    public void DeviceIdOf_ReadsCookieForWebClients()
+    {
+        var headers = new Dictionary<string, string>
+        {
+            ["Cookie"] = "session=abc; tp_device_id=browser-device-id; theme=dark"
+        };
+
+        Assert.Equal("browser-device-id", HttpRequestParsing.DeviceIdOf(headers));
+    }
+
+    [Fact]
     public void QueryValue_DecodesValue()
     {
         Assert.Equal("Final Fantasy X", HttpRequestParsing.QueryValue("page=1&id=Final%20Fantasy%20X", "id"));

@@ -64,6 +64,15 @@ internal static class HttpRequestParsing
         return null;
     }
 
+    /// <summary>Device identifier associated with a pairing token, supplied as a cookie.</summary>
+    internal static string? DeviceIdOf(Dictionary<string, string> headers)
+    {
+        if (headers.TryGetValue("X-Device-ID", out var id) && id.Length > 0) return id;
+        if (!headers.TryGetValue("Cookie", out var cookie)) return null;
+        var match = Regex.Match(cookie, @"(?:^|;\s*)tp_device_id=([^;]*)");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
     internal static string QueryValue(string query, string key)
     {
         foreach (var item in query.Split('&'))

@@ -140,6 +140,7 @@ sealed class HttpServer
                 c.ReceiveTimeout = ClientTimeoutMs;
                 c.SendTimeout = 10_000;
                 bool local = c.Client.RemoteEndPoint is IPEndPoint ep && IPAddress.IsLoopback(ep.Address);
+                string remoteAddress = c.Client.RemoteEndPoint is IPEndPoint remote ? remote.Address.ToString() : "unknown";
                 var ns = c.GetStream();
                 var rs = new BufferedStream(ns, 8192);
 
@@ -204,7 +205,7 @@ sealed class HttpServer
                         else if (directives.Any(x => x.Equals("keep-alive", StringComparison.OrdinalIgnoreCase))) close = false;
                     }
 
-                    if (!_routes.Route(ns, method, path, query, body, headers, local, ref close)) break;
+                    if (!_routes.Route(ns, method, path, query, body, headers, local, remoteAddress, ref close)) break;
                     if (close) break;
                 }
             }

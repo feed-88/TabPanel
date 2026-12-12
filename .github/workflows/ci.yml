@@ -30,3 +30,28 @@ jobs:
 
       - name: Run unit tests
         run: dotnet test tests/TabPanel.Tests/TabPanel.Tests.csproj --configuration Release
+
+  build-android:
+    name: Build Android APK
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android 19 platform and build tools
+        run: sdkmanager "platforms;android-19" "build-tools;35.0.0"
+
+      - name: Build APK
+        shell: pwsh
+        run: ./android/build.ps1

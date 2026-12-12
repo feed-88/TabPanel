@@ -15,7 +15,7 @@ static class Remote
     static readonly string ConfigFile = Path.Combine(ConfigDir, "config.json");
     const int MaxTokens = 20;
     static readonly object Lock = new();
-    static readonly List<DateTime> Fails = new();
+    static readonly PairingAttemptLimiter PairingAttempts = new();
 
     // ------------------------------------------------------------ config
     static JsonObject Load()
@@ -35,6 +35,11 @@ static class Remote
             cfg["tokens"] = new JsonArray();
             changed = true;
         }
+        if (cfg["devices"] is not JsonArray)
+        {
+            cfg["devices"] = new JsonArray();
+            changed = true;
+        }
         if (changed) Save(cfg);
         return cfg;
     }
@@ -48,7 +53,14 @@ static class Remote
     }
 
     public static string GetPin() { lock (Lock) return Load()["pin"]!.ToString(); }
-    public static int PairedCount() { lock (Lock) return ((JsonArray)Load()["tokens"]!).Count; }
+    public static int PairedCount()
+    {
+        lock (Lock)
+        {
+            var cfg = Load();
+            return ((JsonArray)cfg["tokens"]!).Count + ((JsonArray)cfg["devices"]!).Count;
+        }
+    }
 
     /// <summary>Creates a new pairing PIN and revokes every previously issued device token.</summary>
     public static string RegeneratePin()
@@ -61,8 +73,9 @@ static class Remote
             while (SameSecret(pin, cfg["pin"]!.ToString()));
             cfg["pin"] = pin;
             ((JsonArray)cfg["tokens"]!).Clear();
+            ((JsonArray)cfg["devices"]!).Clear();
             Save(cfg);
-            Fails.Clear();
+            PairingAttempts.ClearAll();
             return pin;
         }
     }
@@ -73,38 +86,62 @@ static class Remote
         return x.Length == y.Length && CryptographicOperations.FixedTimeEquals(x, y);
     }
 
-    /// <summary>"ok" (token set) | "bad" | "locked"</summary>
-    public static string Pair(string pin, out string? token)
+    /// <summary>"ok" (token issued) | "bad" | "locked" | "invalid-device"</summary>
+    public static string Pair(string pin, string deviceId, string remoteAddress, out string? token)
     {
         token = null;
+        if (string.IsNullOrWhiteSpace(deviceId) || !Regex.IsMatch(deviceId, @"^[A-Fa-f0-9-]{16,64}$"))
+            return "invalid-device";
+        string deviceKey = "device:" + deviceId;
+        string addressKey = "address:" + remoteAddress;
         lock (Lock)
         {
             var now = DateTime.UtcNow;
-            Fails.RemoveAll(t => (now - t).TotalSeconds >= 60);
-            if (Fails.Count >= 5) return "locked";
+            if (PairingAttempts.IsLocked(deviceKey, now) || PairingAttempts.IsLocked(addressKey, now))
+                return "locked";
             var cfg = Load();
             if (!SameSecret(pin, cfg["pin"]!.ToString()))
             {
-                Fails.Add(now);
+                PairingAttempts.RegisterFailure(deviceKey, now);
+                PairingAttempts.RegisterFailure(addressKey, now);
                 return "bad";
             }
-            token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-            var tokens = (JsonArray)cfg["tokens"]!;
-            tokens.Add(token);
-            while (tokens.Count > MaxTokens) tokens.RemoveAt(0);
+            token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+            var devices = (JsonArray)cfg["devices"]!;
+            for (int i = devices.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(devices[i]?["id"]?.ToString(), deviceId, StringComparison.OrdinalIgnoreCase))
+                    devices.RemoveAt(i);
+            }
+            devices.Add(new JsonObject { ["id"] = deviceId, ["token"] = token });
+            while (devices.Count > MaxTokens) devices.RemoveAt(0);
+            PairingAttempts.Clear(deviceKey);
+            PairingAttempts.Clear(addressKey);
             Save(cfg);
             return "ok";
         }
     }
 
-    public static bool TokenValid(string? token)
+    public static bool TokenValid(string? token, string? deviceId = null)
     {
         if (string.IsNullOrEmpty(token)) return false;
-        JsonArray tokens;
-        lock (Lock) tokens = (JsonArray)Load()["tokens"]!;
-        bool ok = false;
-        foreach (var t in tokens) ok |= SameSecret(token, t?.ToString() ?? "");  // no early exit
-        return ok;
+        lock (Lock)
+        {
+            var cfg = Load();
+            foreach (var legacy in (JsonArray)cfg["tokens"]!)
+                if (SameSecret(token, legacy?.ToString() ?? "")) return true;
+
+            foreach (var device in (JsonArray)cfg["devices"]!)
+            {
+                string storedId = device?["id"]?.ToString() ?? "";
+                string storedToken = device?["token"]?.ToString() ?? "";
+                if (SameSecret(token, storedToken) &&
+                    !string.IsNullOrEmpty(deviceId) &&
+                    string.Equals(storedId, deviceId, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
     }
 
     // ------------------------------------------------------------ SendInput

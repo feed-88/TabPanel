@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
+import android.webkit.CookieManager;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
@@ -24,6 +25,12 @@ import org.json.JSONObject;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +39,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "tabpanel";
     private static final String KEY_ADDR = "addr";   // host:port
     private static final String KEY_NAME = "name";   // PC host name, used to re-find it
+    private static final String KEY_DEVICE_ID = "device_id";
+    private static final String KEY_TOKEN = "device_token";
     private static final int DISCOVERY_PORT = 8766;
     private static final long RETRY_MS = 3000;
 
@@ -89,7 +98,197 @@ public class MainActivity extends Activity {
         web.requestFocus();
         hideBars();
 
-        if (pref(KEY_ADDR).length() == 0) showPicker(); else load();
+        discoverAtStartup();
+    }
+
+    private String deviceId() {
+        String id = pref(KEY_DEVICE_ID);
+        if (id.length() == 0) {
+            id = UUID.randomUUID().toString();
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_DEVICE_ID, id).commit();
+        }
+        return id;
+    }
+
+    private void discoverAtStartup() {
+        discover(new Found() {
+            @Override public void done(List<Pc> pcs) {
+                String savedName = pref(KEY_NAME), savedAddr = pref(KEY_ADDR);
+                Pc selected = null;
+                for (Pc p : pcs) {
+                    if (savedName.length() > 0 && p.name.equalsIgnoreCase(savedName)) { selected = p; break; }
+                    if (savedName.length() == 0 && savedAddr.startsWith(p.ip + ":")) { selected = p; break; }
+                }
+                if (selected != null) { save(selected.addr(), selected.name); ensurePairedAndLoad(); }
+                else if (pcs.size() == 1) { save(pcs.get(0).addr(), pcs.get(0).name); ensurePairedAndLoad(); }
+                else if (pcs.size() > 1) showResults(pcs);
+                else if (savedAddr.length() > 0) ensurePairedAndLoad();
+                else showResults(pcs);
+            }
+        });
+    }
+
+    private String baseUrl() {
+        String a = pref(KEY_ADDR);
+        if (!a.startsWith("http")) a = "http://" + a;
+        return a.endsWith("/") ? a : a + "/";
+    }
+
+    private void ensurePairedAndLoad() {
+        String token = pref(KEY_TOKEN);
+        if (token.length() == 0) {
+            String cookies = CookieManager.getInstance().getCookie(baseUrl());
+            if (cookies != null) {
+                for (String part : cookies.split(";")) {
+                    String[] kv = part.trim().split("=", 2);
+                    if (kv.length == 2 && "tp_token".equals(kv[0])) {
+                        token = kv[1];
+                        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TOKEN, token).commit();
+                        break;
+                    }
+                }
+            }
+        }
+        if (pref(KEY_ADDR).length() == 0) return;
+        if (token.length() == 0) promptPin();
+        else validateTokenAndLoad(token);
+    }
+
+    private void validateTokenAndLoad(final String token) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                int status = 0;
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(baseUrl() + "api/games").openConnection();
+                    c.setRequestMethod("GET");
+                    c.setConnectTimeout(4000);
+                    c.setReadTimeout(4000);
+                    c.setRequestProperty("X-Token", token);
+                    c.setRequestProperty("X-Device-ID", deviceId());
+                    status = c.getResponseCode();
+                    if (status >= 200 && status < 300) {
+                        java.io.InputStream in = c.getInputStream();
+                        while (in.read() != -1) { }
+                        in.close();
+                    }
+                } catch (Exception ignore) {
+                } finally { if (c != null) c.disconnect(); }
+                final int result = status;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (result == 401) {
+                            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_TOKEN).commit();
+                            CookieManager.getInstance().setCookie(baseUrl(), "tp_token=; Max-Age=0; Path=/");
+                            promptPin();
+                        } else {
+                            setWebCookies(token);
+                            load();
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void setWebCookies(String token) {
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        if (token != null && token.length() > 0) cm.setCookie(baseUrl(), "tp_token=" + token + "; Path=/");
+        cm.setCookie(baseUrl(), "tp_device_id=" + deviceId() + "; Path=/");
+    }
+
+    private void promptPin() {
+        if (dialogOpen || isFinishing()) return;
+        dialogOpen = true;
+        final EditText pin = new EditText(this);
+        pin.setSingleLine(true);
+        pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        pin.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(6) });
+        new AlertDialog.Builder(this)
+                .setTitle("Associa questo dispositivo")
+                .setMessage("Inserisci il PIN mostrato sul PC per autorizzare il collegamento.")
+                .setView(pin)
+                .setCancelable(false)
+                .setNegativeButton("Annulla", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        dialogOpen = false;
+                        showPicker();
+                    }
+                })
+                .setPositiveButton("Associa", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        pairWithPin(pin.getText().toString());
+                    }
+                }).show();
+    }
+
+    private void pairWithPin(final String value) {
+        if (value.length() != 6) {
+            dialogOpen = false;
+            showPairError("Il PIN deve contenere 6 cifre.");
+            return;
+        }
+        final String id = deviceId();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                int status = 0;
+                String response = "";
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(baseUrl() + "api/pair").openConnection();
+                    c.setRequestMethod("POST");
+                    c.setConnectTimeout(5000);
+                    c.setReadTimeout(5000);
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    JSONObject payload = new JSONObject();
+                    payload.put("pin", value);
+                    payload.put("deviceId", id);
+                    byte[] data = payload.toString().getBytes("UTF-8");
+                    c.setFixedLengthStreamingMode(data.length);
+                    OutputStream out = c.getOutputStream();
+                    out.write(data);
+                    out.close();
+                    status = c.getResponseCode();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(
+                            status >= 400 ? c.getErrorStream() : c.getInputStream(), "UTF-8"));
+                    String line;
+                    StringBuilder body = new StringBuilder();
+                    while ((line = reader.readLine()) != null) body.append(line);
+                    reader.close();
+                    response = body.toString();
+                } catch (Exception e) {
+                    response = e.getMessage() == null ? "Connessione non riuscita" : e.getMessage();
+                } finally { if (c != null) c.disconnect(); }
+                final int result = status;
+                final String body = response;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        dialogOpen = false;
+                        if (result == 200) {
+                            try {
+                                String token = new JSONObject(body).getString("token");
+                                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TOKEN, token).commit();
+                                setWebCookies(token);
+                                load();
+                            } catch (Exception e) { showPairError("Risposta non valida dal PC."); }
+                        } else if (result == 429) showPairError("Troppi tentativi per questo dispositivo. Riprova tra un minuto.");
+                        else if (result == 403) showPairError("PIN errato. Riprova.");
+                        else showPairError("PC non raggiungibile o errore di associazione.");
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void showPairError(String message) {
+        new AlertDialog.Builder(this).setTitle("TabPanel").setMessage(message)
+                .setPositiveButton("Riprova", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { promptPin(); }
+                }).setNegativeButton("Annulla", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { showPicker(); }
+                }).show();
     }
 
     private String pref(String k) {
@@ -105,6 +304,7 @@ public class MainActivity extends Activity {
         String a = pref(KEY_ADDR);
         if (a.length() == 0 || dialogOpen) return;
         if (!a.startsWith("http")) a = "http://" + a;
+        setWebCookies(pref(KEY_TOKEN));
         web.loadUrl(a);
     }
 
@@ -231,7 +431,8 @@ public class MainActivity extends Activity {
                 @Override public void onClick(DialogInterface d, int which) {
                     Pc p = pcs.get(which);
                     save(p.addr(), p.name);
-                    closed();
+                    dialogOpen = false;
+                    ensurePairedAndLoad();
                 }
             });
         }
@@ -249,6 +450,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         save(in.getText().toString().trim(), ""); // no name: fixed address
+                        ensurePairedAndLoad();
                     }
                 })
                 .setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -260,7 +462,7 @@ public class MainActivity extends Activity {
     private void closed() {
         dialogOpen = false;
         hideBars();
-        load();
+        ensurePairedAndLoad();
     }
 
     private void hideBars() {
