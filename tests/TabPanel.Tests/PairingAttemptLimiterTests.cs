@@ -41,5 +41,8 @@ public class PairingAttemptLimiterTests
 
         Assert.False(limiter.IsLocked("tablet-a", now));
         Assert.False(limiter.IsLocked("tablet-b", now));
+        limiter.RegisterFailure("tablet-b", now);
+        limiter.RegisterFailure("tablet-b", now);
+        Assert.True(limiter.IsLocked("tablet-b", now));
     }
 }
