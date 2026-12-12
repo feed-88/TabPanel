@@ -150,7 +150,6 @@ public class MainActivity extends Activity {
             }
         }
         if (pref(KEY_ADDR).length() == 0) return;
-        if (pref(KEY_ADDR).length() == 0) return;
         if (token.length() == 0) promptPin();
         else validateTokenAndLoad(token);
     }
