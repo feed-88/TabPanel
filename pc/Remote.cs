@@ -117,21 +117,26 @@ static class Remote
         }
     }
 
-    public static bool TokenValid(string? token)
+    public static bool TokenValid(string? token, string? deviceId = null)
     {
         if (string.IsNullOrEmpty(token)) return false;
-        JsonArray legacy;
-        JsonArray devices;
         lock (Lock)
         {
             var cfg = Load();
-            legacy = (JsonArray)cfg["tokens"]!;
-            devices = (JsonArray)cfg["devices"]!;
+            foreach (var legacy in (JsonArray)cfg["tokens"]!)
+                if (SameSecret(token, legacy?.ToString() ?? "")) return true;
+
+            foreach (var device in (JsonArray)cfg["devices"]!)
+            {
+                string storedId = device?["id"]?.ToString() ?? "";
+                string storedToken = device?["token"]?.ToString() ?? "";
+                if (SameSecret(token, storedToken) &&
+                    !string.IsNullOrEmpty(deviceId) &&
+                    string.Equals(storedId, deviceId, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
-        bool ok = false;
-        foreach (var t in legacy) ok |= SameSecret(token, t?.ToString() ?? "");
-        foreach (var d in devices) ok |= SameSecret(token, d?["token"]?.ToString() ?? "");
-        return ok;
     }
 
     // ------------------------------------------------------------ SendInput
