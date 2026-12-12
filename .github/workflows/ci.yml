@@ -32,6 +32,26 @@ jobs:
       - name: Run unit tests
         run: dotnet test tests/TabPanel.Tests/TabPanel.Tests.csproj --configuration Release
 
+      - name: Publish Windows self-contained single-file EXE
+        run: dotnet publish pc/TabPanel.csproj --configuration Release --no-restore --runtime win-x64 --self-contained true
+
+      - name: Validate Windows executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $PWD 'pc/bin/Release/net10.0-windows/win-x64/publish/TabPanel.exe'
+          if (-not (Test-Path $exe)) { throw "Windows EXE not found: $exe" }
+          if ((Get-Item $exe).Length -le 0) { throw 'Windows EXE is empty' }
+          Write-Host "Windows EXE validation passed: $exe"
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v6
+        with:
+          name: TabPanel-Windows-x64
+          path: pc/bin/Release/net10.0-windows/win-x64/publish/TabPanel.exe
+          if-no-files-found: error
+          retention-days: 14
+
   build-android:
     name: Build and validate Android APK
     runs-on: windows-latest
