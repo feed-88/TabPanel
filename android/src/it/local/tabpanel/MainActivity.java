@@ -165,6 +165,7 @@ public class MainActivity extends Activity {
                     c.setConnectTimeout(4000);
                     c.setReadTimeout(4000);
                     c.setRequestProperty("X-Token", token);
+                    c.setRequestProperty("X-Device-ID", deviceId());
                     status = c.getResponseCode();
                     if (status >= 200 && status < 300) {
                         java.io.InputStream in = c.getInputStream();
