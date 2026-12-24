@@ -11,11 +11,11 @@ public class HttpRoutesTests
     static HttpRoutes CreateRoutes() => new(Port, new Stats(), new Dictionary<string, byte[]>());
 
     static string Invoke(HttpRoutes routes, string method, string path, string body = "",
-        Dictionary<string, string>? headers = null, bool local = false)
+        Dictionary<string, string>? headers = null, bool local = false, string query = "")
     {
         using var output = new MemoryStream();
         bool close = false;
-        _ = routes.Route(output, method, path, "", Encoding.UTF8.GetBytes(body),
+        _ = routes.Route(output, method, path, query, Encoding.UTF8.GetBytes(body),
             headers ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
             local, "127.0.0.1", ref close);
         return Encoding.UTF8.GetString(output.ToArray());
@@ -27,6 +27,34 @@ public class HttpRoutesTests
         ["Origin"] = $"http://localhost:{Port}",
         ["Content-Type"] = "application/json"
     };
+
+    [Fact]
+    public void Stats_ReturnsFullHistoryWithoutTokenForLegacyClients()
+    {
+        var response = Invoke(CreateRoutes(), "GET", "/api/stats");
+        Assert.StartsWith("HTTP/1.1 200 OK", response);
+        Assert.Contains("\"history_full\":true", response);
+        Assert.Contains("\"sequence\":0", response);
+    }
+
+    [Fact]
+    public void Stats_ReturnsIncrementalHistoryWhenSinceIsCurrent()
+    {
+        var response = Invoke(CreateRoutes(), "GET", "/api/stats", query: "since=0");
+        Assert.StartsWith("HTTP/1.1 200 OK", response);
+        Assert.Contains("\"history_full\":false", response);
+        Assert.Contains("\"history_start\":0", response);
+    }
+
+    [Theory]
+    [InlineData("since=-1")]
+    [InlineData("since=not-a-number")]
+    public void Stats_InvalidSinceFallsBackToFullHistory(string query)
+    {
+        var response = Invoke(CreateRoutes(), "GET", "/api/stats", query: query);
+        Assert.StartsWith("HTTP/1.1 200 OK", response);
+        Assert.Contains("\"history_full\":true", response);
+    }
 
     [Theory]
     [InlineData("GET", "/api/games")]

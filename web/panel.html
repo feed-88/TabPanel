@@ -269,6 +269,26 @@ if(window.addEventListener){
 
 /* ---------- averages / maximums since the last Reset ---------- */
 var since=null,last=null;  /* null: use the whole history */
+var historySequence=null;
+var HISTORY_KEYS=['cpu_hist','ram_hist','down_hist','up_hist','gpu_hist','disk_r_hist','disk_w_hist','cpu_temp_hist','gpu_temp_hist'];
+function mergeHistory(snapshot){
+  var i,key,incoming,merged;
+  if(typeof snapshot.sequence!=='number'||typeof snapshot.history_full!=='boolean')return snapshot;
+  if(snapshot.history_full||historySequence===null||snapshot.sequence<historySequence||snapshot.history_start>historySequence){
+    historySequence=snapshot.sequence;
+    return snapshot;
+  }
+  for(i=0;i<HISTORY_KEYS.length;i++){
+    key=HISTORY_KEYS[i];
+    incoming=Object.prototype.toString.call(snapshot[key])==='[object Array]'?snapshot[key]:[];
+    merged=last&&Object.prototype.toString.call(last[key])==='[object Array]'?last[key].slice(0):[];
+    for(var j=0;j<incoming.length;j++)merged.push(incoming[j]);
+    if(merged.length>N)merged.splice(0,merged.length-N);
+    snapshot[key]=merged;
+  }
+  historySequence=snapshot.sequence;
+  return snapshot;
+}
 $('bReset').onclick=function(){since=0;if(last)render(last);};
 function stats(a){
   var n=a.length;if(since!==null&&since<n)n=since;
@@ -428,13 +448,15 @@ function render(s){
 function setConnection(online,host){var el=$('tp-connection');el.className=online?'online':'offline';$('tp-connection-label').textContent=online?'PC connesso':'PC non raggiungibile';$('tp-device').textContent=online?'PC: '+(host||'connesso'):'PC: non disponibile';}
 function tick(){var d=new Date();$('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
 function poll(){
-  var x=new XMLHttpRequest();
-  x.open('GET','/api/stats?_='+new Date().getTime(),true);
+  var x=new XMLHttpRequest(),url='/api/stats';
+  if(historySequence!==null)url+='?since='+historySequence+'&_='+new Date().getTime();
+  else url+='?_='+new Date().getTime();
+  x.open('GET',url,true);
   x.timeout=4000;
   x.onreadystatechange=function(){
     if(x.readyState!==4)return;
     if(x.status===200){
-      try{if(since!==null)since++;render(JSON.parse(x.responseText));$('err').textContent='';}
+      try{if(since!==null)since++;render(mergeHistory(JSON.parse(x.responseText)));$('err').textContent='';}
       catch(e){$('err').textContent='dati non validi: '+e.message;setConnection(false);}
     }else{$('err').textContent='PC non raggiungibile';setConnection(false);}
     setTimeout(poll,POLL);

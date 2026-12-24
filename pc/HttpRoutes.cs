@@ -59,7 +59,14 @@ sealed class HttpRoutes
                 else HttpServer.Send(ns, 200, cover.Value.data, cover.Value.type, close, "private, max-age=3600");
                 return true;
             }
-            if (path == "/api/stats") { HttpServer.Send(ns, 200, Encoding.UTF8.GetBytes(_stats.SnapshotJson()), "application/json", close); return true; }
+            if (path == "/api/stats")
+            {
+                long? since = long.TryParse(HttpRequestParsing.QueryValue(query, "since"), out var requested) && requested >= 0
+                    ? requested
+                    : null;
+                HttpServer.Send(ns, 200, Encoding.UTF8.GetBytes(_stats.SnapshotJson(since)), "application/json", close);
+                return true;
+            }
             if (path == "/api/info")
             {
                 string version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion

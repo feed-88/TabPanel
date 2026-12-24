@@ -24,6 +24,7 @@ sealed class Stats
         _drH = new(), _dwH = new(), _cpuTH = new(), _gpuTH = new();
     Process? _ps;
     bool _noNvidia;
+    long _sequence;
 
     // ------------------------------------------------------------ native
     [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out ulong idle, out ulong kernel, out ulong user);
@@ -336,24 +337,33 @@ while ($true) {
                 Push(_dwH, _diskW);
                 Push(_cpuTH, _temps.TryGetValue("CPU", out var ct) ? ct : 0);
                 Push(_gpuTH, _temps.TryGetValue("GPU", out var gt) ? gt : 0);
+                _sequence++;
             }
         }
     }
 
-    public string SnapshotJson()
+    public string SnapshotJson(long? since = null)
     {
         var (memTotal, memUsed) = Memory();
         var d = new Dictionary<string, object?>();
         lock (_lock)
         {
+            // All history series are sampled together and have the same bounded length.
+            // Send a full window on first request, after a missed window, or after a server restart.
+            long historyStart = _sequence - _cpuH.Count;
+            bool fullHistory = !since.HasValue || since.Value < historyStart || since.Value > _sequence;
+            int offset = fullHistory ? 0 : (int)(since!.Value - historyStart);
+            d["sequence"] = _sequence;
+            d["history_start"] = historyStart + offset;
+            d["history_full"] = fullHistory;
             d["cpu"] = _cpu; d["down"] = _down; d["up"] = _up; d["gpu"] = _gpu;
             d["temps"] = new Dictionary<string, double>(_temps);
-            d["cpu_hist"] = _cpuH.ToList(); d["ram_hist"] = _ramH.ToList();
-            d["down_hist"] = _downH.ToList(); d["up_hist"] = _upH.ToList(); d["gpu_hist"] = _gpuH.ToList();
+            d["cpu_hist"] = _cpuH.Skip(offset).ToArray(); d["ram_hist"] = _ramH.Skip(offset).ToArray();
+            d["down_hist"] = _downH.Skip(offset).ToArray(); d["up_hist"] = _upH.Skip(offset).ToArray(); d["gpu_hist"] = _gpuH.Skip(offset).ToArray();
             d["cores"] = _cores;
             d["disk_r"] = _diskR; d["disk_w"] = _diskW;
-            d["disk_r_hist"] = _drH.ToList(); d["disk_w_hist"] = _dwH.ToList();
-            d["cpu_temp_hist"] = _cpuTH.ToList(); d["gpu_temp_hist"] = _gpuTH.ToList();
+            d["disk_r_hist"] = _drH.Skip(offset).ToArray(); d["disk_w_hist"] = _dwH.Skip(offset).ToArray();
+            d["cpu_temp_hist"] = _cpuTH.Skip(offset).ToArray(); d["gpu_temp_hist"] = _gpuTH.Skip(offset).ToArray();
             d["extra"] = new Dictionary<string, double>(_extra);
             d["net_rx_total"] = _netRx; d["net_tx_total"] = _netTx;
         }
